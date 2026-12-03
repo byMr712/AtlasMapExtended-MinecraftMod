@@ -7,7 +7,11 @@ import org.webtrade.atlasmapextended.client.AtlasMapExtendedCommon;
 
 /** Draws the minimap above the scoreboard, and behind any open screen. */
 public final class MinimapFrame {
-    private static final boolean FABRIC = hasClass("net.fabricmc.loader.api.FabricLoader");
+    // Forgified Fabric API also puts FabricLoader on a NeoForge classpath, so the
+    // loader has to be checked first: NeoForge renders its own GuiLayerManager and
+    // never calls the vanilla Gui.layers list that useLayer() targets.
+    private static final boolean NEOFORGE = hasClass("net.neoforged.fml.common.Mod");
+    private static final boolean FABRIC = !NEOFORGE && hasClass("net.fabricmc.loader.api.FabricLoader");
     private static boolean drawnThisFrame;
     private static GuiGraphics pendingGraphics;
     private static DeltaTracker pendingDelta;
