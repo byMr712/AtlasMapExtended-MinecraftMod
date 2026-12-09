@@ -31,6 +31,6 @@ public final class Tex {
         float v0 = (float) v / th;
         float v1 = (float) (v + vh) / th;
         ((GuiGraphicsExtractorAccessor) g).atlasmapextended$innerBlit(
-                GuiPipeline.TEXTURED, id, x, y, x + w, y + h, u0, u1, v0, v1, color);
+                GuiPipeline.TEXTURED, id, x, x + w, y, y + h, u0, u1, v0, v1, color);
     }
 }
