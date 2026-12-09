@@ -55,10 +55,10 @@
 
 Мод работает на **Fabric** и **NeoForge**. Fabric API и другие библиотеки не требуются.
 
-1. Установите [Fabric Loader](https://fabricmc.net/use/) (0.19.3 или новее) или [NeoForge](https://neoforged.net/) для Minecraft **26.3**.
+1. Установите [Fabric Loader](https://fabricmc.net/use/) (0.20.1 или новее) или [NeoForge](https://neoforged.net/) для Minecraft **26.4**.
 2. Положите в папку `mods` один JAR под свой загрузчик:
-   - `AtlasMapExtended-Fabric-26.3-v1.1.1.jar` — для Fabric;
-   - `AtlasMapExtended-NeoForge-26.3-v1.1.1.jar` — для NeoForge.
+   - `AtlasMapExtended-Fabric-26.4-v1.1.2.jar` — для Fabric;
+   - `AtlasMapExtended-NeoForge-26.4-v1.1.2.jar` — для NeoForge.
 3. Запустите игру.
 
 Мод нужен только на клиенте, ставить его на сервер не надо.
@@ -123,13 +123,13 @@
 
 Команда собирает сразу два файла в `build/libs/`:
 
-- `AtlasMapExtended-Fabric-26.3-v1.1.1.jar`
-- `AtlasMapExtended-NeoForge-26.3-v1.1.1.jar`
+- `AtlasMapExtended-Fabric-26.4-v1.1.2.jar`
+- `AtlasMapExtended-NeoForge-26.4-v1.1.2.jar`
 
 Игровые тесты со скриншотами запускаются командой `./gradlew runClientGameTest`, скриншоты сохраняются в `build/run/clientGameTest/screenshots/`.
 
 ## Авторы и лицензии
 
-- **Автор мода:** [erkinpaw](https://github.com/erkinpaw) · **Лицензия:** [MIT](https://github.com/byMr712/AtlasMapExtended-MinecraftMod/blob/26.3/LICENSE).  
-- **Автор порта на Fabric/Neoforge 1.21 - 26.3:** [Mr712](https://github.com/byMr712/AtlasMapExtended-MinecraftMod) · **Лицензия:** [Apache License 2.0](LICENSE).
+- **Автор мода:** [erkinpaw](https://github.com/erkinpaw) · **Лицензия:** [MIT](https://github.com/byMr712/AtlasMapExtended-MinecraftMod/blob/26.4/LICENSE).  
+- **Автор порта на Fabric/Neoforge 1.21 - 26.4:** [Mr712](https://github.com/byMr712/AtlasMapExtended-MinecraftMod) · **Лицензия:** [Apache License 2.0](LICENSE).
 - **Автор идеи 3D карты:** [sulikala](https://www.curseforge.com/members/sulikala)
