@@ -20,8 +20,8 @@ public class TitleButton extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
-        Paper.iconButton(g, Paper.tool(icon), getX(), getY(), 20, isHoveredOrFocused(), false);
+    protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+        Paper.iconButton(g, Paper.tool(icon), getX(), getY(), 20, isHovered() || isFocused(), false);
     }
 
     @Override

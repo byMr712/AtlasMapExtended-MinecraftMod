@@ -2,7 +2,6 @@ package org.webtrade.atlasmapextended.client.map;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.saveddata.maps.MapId;
@@ -15,6 +14,7 @@ import org.webtrade.atlasmapextended.client.framed3d.FramedMapConnections;
 import org.webtrade.atlasmapextended.client.framed3d.FramedMapKey;
 import org.webtrade.atlasmapextended.client.framed3d.FramedMapOverlay;
 import org.webtrade.atlasmapextended.client.framed3d.FramedOverlayStorage;
+import org.webtrade.atlasmapextended.client.gui.DynTexture;
 import org.webtrade.atlasmapextended.client.gui.Paper;
 
 import java.io.InputStream;
@@ -49,11 +49,11 @@ public final class HeldMapTextures {
 
     private static final class Entry {
         final Identifier id;
-        final DynamicTexture texture;
+        final DynTexture texture;
         long hash = Long.MIN_VALUE;
         long lastHashCheck;
 
-        Entry(Identifier id, DynamicTexture texture) {
+        Entry(Identifier id, DynTexture texture) {
             this.id = id;
             this.texture = texture;
         }
@@ -107,9 +107,8 @@ public final class HeldMapTextures {
             Identifier textureId = Paper.id((withOverlay ? "held_map/" : "framed_map/")
                     + id + (border ? "b" : "n") + "_" + mask + "_" + div
                     + "_" + tileCol + "_" + tileRow + "_" + rotation);
-            DynamicTexture texture = new DynamicTexture(
-                    () -> "atlasmap-held-" + id, SIZE, SIZE, false);
-            Minecraft.getInstance().getTextureManager().register(textureId, texture);
+            DynTexture texture = new DynTexture(textureId, "atlasmap-held-" + id,
+                    new NativeImage(SIZE, SIZE, false), false);
             entry = new Entry(textureId, texture);
             ENTRIES.put(cacheKey, entry);
         }
@@ -412,10 +411,8 @@ public final class HeldMapTextures {
     }
 
     public static void clear() {
-        Minecraft mc = Minecraft.getInstance();
         for (Entry entry : ENTRIES.values()) {
             entry.texture.close();
-            mc.getTextureManager().release(entry.id);
         }
         ENTRIES.clear();
         for (NativeImage image : FULL.values()) {

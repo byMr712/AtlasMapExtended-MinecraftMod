@@ -1,6 +1,6 @@
 package org.webtrade.atlasmapextended.mixin.client;
 
-import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,12 +15,12 @@ import org.webtrade.atlasmapextended.client.gui.WorldMarkerHud;
 public class HudMixin {
 
     @Inject(method = "extractRenderState", at = @At("HEAD"))
-    private void atlasmapextended$renderWorldMarkers(GuiGraphicsExtractor g, DeltaTracker delta, CallbackInfo ci) {
+    private void atlasmapextended$renderWorldMarkers(GuiGraphicsExtractor g, CallbackInfo ci) {
         WorldMarkerHud.render(g);
     }
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
-    private void atlasmapextended$renderMinimap(GuiGraphicsExtractor g, DeltaTracker delta, CallbackInfo ci) {
-        AtlasMapExtendedCommon.renderMinimap(g, delta);
+    private void atlasmapextended$renderMinimap(GuiGraphicsExtractor g, CallbackInfo ci) {
+        AtlasMapExtendedCommon.renderMinimap(g, Minecraft.getInstance().getDeltaTracker());
     }
 }

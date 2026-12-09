@@ -1,12 +1,8 @@
 package org.webtrade.atlasmapextended.client.gui;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.textures.FilterMode;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import org.webtrade.atlasmapextended.client.data.Storage;
 
@@ -41,17 +37,10 @@ public final class ImageCache {
         public int origHeight;
         public boolean failed;
         boolean closed;
+        DynTexture texture;
 
         public boolean ready() {
             return id != null;
-        }
-    }
-
-    /** A dynamic texture sampled linearly so that downscaled photos look smooth. */
-    private static final class SmoothTexture extends DynamicTexture {
-        SmoothTexture(String label, NativeImage image) {
-            super(() -> label, image);
-            this.sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
         }
     }
 
@@ -96,7 +85,7 @@ public final class ImageCache {
             Identifier id = Identifier.fromNamespaceAndPath("atlasmapextended", "image/" + COUNTER.incrementAndGet());
             entry.width = img.getWidth();
             entry.height = img.getHeight();
-            mc.getTextureManager().register(id, new SmoothTexture("atlasmapextended image", img));
+            entry.texture = new DynTexture(id, "atlasmapextended image", img, true);
             entry.id = id;
         }, mc);
         return entry;
@@ -112,7 +101,7 @@ public final class ImageCache {
         int dh = Math.max(1, Math.round(e.height * s));
         int dx = x + (w - dw) / 2;
         int dy = y + (h - dh) / 2;
-        g.blit(RenderPipelines.GUI_TEXTURED, e.id, dx, dy, 0, 0, dw, dh, e.width, e.height, e.width, e.height);
+        Tex.blit(g, e.id, dx, dy, 0, 0, dw, dh, e.width, e.height, e.width, e.height);
     }
 
     /** Draws the image covering the box (cropping the overflow). */
@@ -125,15 +114,14 @@ public final class ImageCache {
         int vh = Math.max(1, Math.round(h / s));
         int u = (e.width - uw) / 2;
         int v = (e.height - vh) / 2;
-        g.blit(RenderPipelines.GUI_TEXTURED, e.id, x, y, u, v, w, h, uw, vh, e.width, e.height);
+        Tex.blit(g, e.id, x, y, u, v, w, h, uw, vh, e.width, e.height);
     }
 
     public static void clear() {
-        Minecraft mc = Minecraft.getInstance();
         for (Entry e : ENTRIES.values()) {
             e.closed = true;
-            if (e.id != null) {
-                mc.getTextureManager().release(e.id);
+            if (e.texture != null) {
+                e.texture.close();
             }
         }
         ENTRIES.clear();

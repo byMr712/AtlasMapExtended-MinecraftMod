@@ -1,9 +1,8 @@
 package org.webtrade.atlasmapextended.client.map;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
+import org.webtrade.atlasmapextended.client.gui.DynTexture;
 
 /** A 256x256 block region of the map, one pixel per block, backed by a GPU texture. */
 public class MapTile {
@@ -13,7 +12,7 @@ public class MapTile {
     public final int rx;
     public final int rz;
     public final Identifier id;
-    private final DynamicTexture texture;
+    private final DynTexture texture;
     boolean textureDirty;
     boolean diskDirty;
     long lastUsed = System.currentTimeMillis();
@@ -22,8 +21,7 @@ public class MapTile {
         this.rx = rx;
         this.rz = rz;
         this.id = Identifier.fromNamespaceAndPath("atlasmapextended", "tile/" + key + "/" + rx + "_" + rz);
-        this.texture = new DynamicTexture(() -> "atlasmapextended tile " + key + " " + rx + "," + rz, image);
-        Minecraft.getInstance().getTextureManager().register(id, texture);
+        this.texture = new DynTexture(id, "atlasmapextended tile " + key + " " + rx + "," + rz, image, false);
     }
 
     public void setPixel(int x, int z, int argb) {
@@ -59,6 +57,6 @@ public class MapTile {
     }
 
     void release() {
-        Minecraft.getInstance().getTextureManager().release(id);
+        texture.close();
     }
 }

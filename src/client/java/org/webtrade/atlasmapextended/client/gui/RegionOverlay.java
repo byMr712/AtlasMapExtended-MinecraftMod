@@ -1,10 +1,7 @@
 package org.webtrade.atlasmapextended.client.gui;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
 import java.util.Arrays;
@@ -17,7 +14,7 @@ import java.util.Arrays;
 final class RegionOverlay {
     private static int counter;
     private final Identifier id;
-    private DynamicTexture texture;
+    private DynTexture texture;
     private int[] pixels = new int[0];
     private int width;
     private int height;
@@ -34,8 +31,7 @@ final class RegionOverlay {
             width = w;
             height = h;
             NativeImage image = new NativeImage(w, h, true);
-            texture = new DynamicTexture(() -> "atlasmapextended region overlay", image);
-            Minecraft.getInstance().getTextureManager().register(id, texture);
+            texture = new DynTexture(id, "atlasmapextended region overlay", image, false);
             pixels = new int[w * h];
         }
         Arrays.fill(pixels, 0);
@@ -60,12 +56,12 @@ final class RegionOverlay {
             }
             dirty = false;
         }
-        g.blit(RenderPipelines.GUI_TEXTURED, id, x, y, 0, 0, width, height, width, height);
+        Tex.blit(g, id, x, y, 0, 0, width, height, width, height, width, height);
     }
 
     void release() {
         if (texture != null) {
-            Minecraft.getInstance().getTextureManager().release(id);
+            texture.close();
             texture = null;
         }
     }

@@ -51,21 +51,23 @@ public class SettingsScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float pt) {
+    public void extractBackground(GuiGraphicsExtractor g) {
         // Opened from the world map: keep the world (and minimap HUD) visible behind the settings.
         if (parent instanceof MapScreen) {
             return;
         }
         if (parent != null) {
-            parent.extractBackground(g, -1, -1, pt);
-            parent.extractRenderState(g, -1, -1, pt);
+            parent.extractBackground(g);
+            parent.extractRenderState(g);
         } else {
-            super.extractBackground(g, mx, my, pt);
+            super.extractBackground(g);
         }
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mx = g.mouseX();
+        int my = g.mouseY();
         hits.clear();
         popupHits.clear();
         tooltip = null;

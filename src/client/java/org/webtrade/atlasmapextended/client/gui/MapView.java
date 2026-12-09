@@ -2,7 +2,6 @@ package org.webtrade.atlasmapextended.client.gui;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import org.joml.Matrix3x2fStack;
 import org.webtrade.atlasmapextended.client.data.Marker;
 import org.webtrade.atlasmapextended.client.data.Region;
@@ -113,7 +112,7 @@ public class MapView {
                 pose.pushMatrix();
                 pose.translate(sx(rx * (double) MapTile.SIZE), sy(rz * (double) MapTile.SIZE));
                 pose.scale(zoom, zoom);
-                g.blit(RenderPipelines.GUI_TEXTURED, t.id, 0, 0, 0, 0, MapTile.SIZE, MapTile.SIZE, MapTile.SIZE, MapTile.SIZE);
+                Tex.blit(g, t.id, 0, 0, 0, 0, MapTile.SIZE, MapTile.SIZE, MapTile.SIZE, MapTile.SIZE, MapTile.SIZE, MapTile.SIZE);
                 pose.popMatrix();
             }
         }
@@ -904,7 +903,7 @@ public class MapView {
         pose.translate(sx, sy);
         pose.rotate((float) Math.toRadians(yaw + 180));
         Paper.ensure(Paper.tool("arrow"));
-        g.blit(RenderPipelines.GUI_TEXTURED, Paper.tool("arrow"), -size / 2, -size / 2, 0, 0, size, size, 16, 16, 16, 16);
+        Paper.icon(g, Paper.tool("arrow"), -size / 2, -size / 2, size);
         pose.popMatrix();
     }
 

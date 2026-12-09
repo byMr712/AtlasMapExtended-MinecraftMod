@@ -3,7 +3,6 @@ package org.webtrade.atlasmapextended.client.gui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -68,7 +67,7 @@ public final class Paper {
     }
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("AtlasMapExtended/Textures");
     private static final java.util.Set<Identifier> MISSING = new java.util.HashSet<>();
-    private static final java.util.Map<Identifier, net.minecraft.client.renderer.texture.DynamicTexture> LOADED = new java.util.HashMap<>();
+    private static final java.util.Map<Identifier, DynTexture> LOADED = new java.util.HashMap<>();
 
     /**
      * Loads a texture straight from the mod jar. Fabric Loader does not mount mod resources on its
@@ -86,8 +85,8 @@ public final class Paper {
 
     private static void ensure(Identifier texture, String path) {
         net.minecraft.client.renderer.texture.TextureManager manager = Minecraft.getInstance().getTextureManager();
-        net.minecraft.client.renderer.texture.DynamicTexture loaded = LOADED.get(texture);
-        if (loaded != null && manager.getTexture(texture) == loaded) {
+        DynTexture loaded = LOADED.get(texture);
+        if (loaded != null && manager.getTexture(texture) == loaded.handle()) {
             return;
         }
         if (MISSING.contains(texture)) {
@@ -99,9 +98,11 @@ public final class Paper {
                 LOG.warn("Missing texture {}", path);
                 return;
             }
-            net.minecraft.client.renderer.texture.DynamicTexture created =
-                    new net.minecraft.client.renderer.texture.DynamicTexture(() -> "atlasmapextended texture", com.mojang.blaze3d.platform.NativeImage.read(in));
-            manager.register(texture, created);
+            if (loaded != null) {
+                loaded.close();
+            }
+            DynTexture created = new DynTexture(texture, "atlasmapextended texture",
+                    com.mojang.blaze3d.platform.NativeImage.read(in), false);
             LOADED.put(texture, created);
         } catch (java.io.IOException e) {
             MISSING.add(texture);
@@ -111,8 +112,9 @@ public final class Paper {
 
     /** Frees a texture registered by this mod, so it can be loaded again later. */
     public static void release(Identifier texture) {
-        if (LOADED.remove(texture) != null) {
-            Minecraft.getInstance().getTextureManager().release(texture);
+        DynTexture loaded = LOADED.remove(texture);
+        if (loaded != null) {
+            loaded.close();
         }
     }
 
@@ -147,7 +149,7 @@ public final class Paper {
             int u = u0;
             while (xx < w) {
                 int cw = Math.min(256 - u, w - xx);
-                g.blit(RenderPipelines.GUI_TEXTURED, tex, x + xx, y + yy, u, v, cw, ch, 256, 256);
+                Tex.blit(g, tex, x + xx, y + yy, u, v, cw, ch, cw, ch, 256, 256);
                 xx += cw;
                 u = 0;
             }
@@ -218,17 +220,17 @@ public final class Paper {
 
     public static void icon(GuiGraphicsExtractor g, Identifier tex, int x, int y, int size) {
         ensure(tex);
-        g.blit(RenderPipelines.GUI_TEXTURED, tex, x, y, 0, 0, size, size, 16, 16, 16, 16);
+        Tex.blit(g, tex, x, y, 0, 0, size, size, 16, 16, 16, 16);
     }
 
     public static void icon(GuiGraphicsExtractor g, Identifier tex, int x, int y, int size, int color) {
         ensure(tex);
-        g.blit(RenderPipelines.GUI_TEXTURED, tex, x, y, 0, 0, size, size, 16, 16, 16, 16, color);
+        Tex.blit(g, tex, x, y, 0, 0, size, size, 16, 16, 16, 16, color);
     }
 
     public static void iconMirroredH(GuiGraphicsExtractor g, Identifier tex, int x, int y, int size, int color) {
         ensure(tex);
-        g.blit(RenderPipelines.GUI_TEXTURED, tex, x, y, 16, 0, size, size, -16, 16, 16, 16, color);
+        Tex.blit(g, tex, x, y, 16, 0, size, size, -16, 16, 16, 16, color);
     }
 
     /** Square icon button. */
@@ -333,10 +335,10 @@ public final class Paper {
     }
 
     public static void click() {
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
     }
 
     public static void pageTurn() {
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.0f));
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN));
     }
 }

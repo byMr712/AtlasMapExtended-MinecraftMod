@@ -9,6 +9,7 @@
     "ClientPacketListenerMixin",
     "FirstPersonHandsAndItemsMixin",
     "GameRendererMixin",
+    "GuiGraphicsExtractorAccessor",
     "HudMixin",
     "ItemFrameRendererMixin",
     "LanguageManagerMixin",

@@ -513,7 +513,7 @@ public class MapScreen extends Screen {
                 }
             });
             descBox.setValue(val);
-            descBox.visible = panel == Panel.EDIT && working != null;
+            descBox.setVisible(panel == Panel.EDIT && working != null);
             addRenderableWidget(descBox);
             if (focused) {
                 setFocused(descBox);
@@ -608,13 +608,15 @@ public class MapScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float pt) {
+    public void extractBackground(GuiGraphicsExtractor g) {
     }
 
     // ------------------------------------------------------------------ rendering
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mx = g.mouseX();
+        int my = g.mouseY();
         this.mouseX = mx;
         this.mouseY = my;
         hits.clear();
@@ -676,7 +678,11 @@ public class MapScreen extends Screen {
         } else if (panel == Panel.EDIT) {
             drawEditPanel(g, mx, my);
         }
-        super.extractRenderState(g, overlay == Overlay.NONE ? mx : -1, overlay == Overlay.NONE ? my : -1, pt);
+        if (overlay == Overlay.NONE) {
+            super.extractRenderState(g);
+        } else {
+            g.extractWithoutMouse(() -> super.extractRenderState(g));
+        }
 
         if (overlay != Overlay.NONE) {
             g.nextStratum();
@@ -1201,7 +1207,7 @@ public class MapScreen extends Screen {
 
         int right = panel != Panel.NONE ? width - panelWidth() - 12 : width - 6;
         Paper.ensure(Paper.COMPASS);
-        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, Paper.COMPASS, right - 52, height - 56, 0, 0, 48, 48, 64, 64, 64, 64);
+        Tex.blit(g, Paper.COMPASS, right - 52, height - 56, 0, 0, 48, 48, 64, 64, 64, 64);
     }
 
     // ------------------------------------------------------------------ marker list
@@ -2026,7 +2032,7 @@ public class MapScreen extends Screen {
         iconSearch.setX(gx + 16);
         iconSearch.setY(sy + 4);
         iconSearch.setWidth(gridW - 20);
-        iconSearch.extractRenderState(g, mx, my, 0);
+        iconSearch.extractRenderState(g);
         if (iconSearch.getValue().isEmpty()) {
             g.text(font, font.plainSubstrByWidth(T.s("icons.search_hint"), gridW - 26), gx + 20, sy + 4, Paper.HINT, false);
         }
@@ -2630,8 +2636,8 @@ public class MapScreen extends Screen {
             shareCommentBox.setY(y + 2);
             shareCommentBox.setWidth(cw - 4);
             shareCommentBox.setHeight(10);
-            shareCommentBox.visible = true;
-            shareCommentBox.extractRenderState(g, mx, my, 0);
+            shareCommentBox.setVisible(true);
+            shareCommentBox.extractRenderState(g);
         }
         y += 18;
 
@@ -3215,7 +3221,7 @@ public class MapScreen extends Screen {
     private boolean typing() {
         GuiEventListener f = getFocused();
         return f instanceof EditBox e && e.isFocused() && e.isVisible()
-                || f instanceof MultiLineEditBox b && b.isFocused() && b.visible;
+                || f instanceof MultiLineEditBox b && b.isFocused() && b.isVisible();
     }
 
     private void updateWidgetVisibility() {
@@ -3224,7 +3230,7 @@ public class MapScreen extends Screen {
         xBox.setVisible(edit && !regionMode);
         yBox.setVisible(edit && !regionMode);
         zBox.setVisible(edit && !regionMode);
-        descBox.visible = edit;
+        descBox.setVisible(edit);
         boolean globalSearch = !search.isBlank();
         searchBox.setVisible(listOpen);
         boolean hasMarkers = session != null && session.markers.stream().anyMatch(m -> m.dim.equals(dim));
@@ -3241,7 +3247,7 @@ public class MapScreen extends Screen {
         regionNameBox.setVisible(overlay == Overlay.REGION);
         if (shareCommentBox != null) shareCommentBox.setVisible(overlay == Overlay.SHARE);
         GuiEventListener f = getFocused();
-        if (f instanceof EditBox e && !e.isVisible() || f instanceof MultiLineEditBox b && !b.visible) {
+        if (f instanceof EditBox e && !e.isVisible() || f instanceof MultiLineEditBox b && !b.isVisible()) {
             setFocused(null);
         }
     }
@@ -3983,7 +3989,7 @@ public class MapScreen extends Screen {
         regionNameBox.setX(cx + 4);
         regionNameBox.setY(y + 4);
         regionNameBox.setWidth(cw - 8);
-        regionNameBox.extractRenderState(g, mx, my, 0);
+        regionNameBox.extractRenderState(g);
         y += 22;
 
         int bw = (cw - 8) / 3;
@@ -4076,7 +4082,7 @@ public class MapScreen extends Screen {
         for (int i = scrolls.size() - 1; i >= 0; i--) {
             ScrollArea a = scrolls.get(i);
             if (Paper.inside(mx, my, a.x, a.y, a.w, a.h)) {
-                if (overlay == Overlay.PICKER || overlay == Overlay.ICONS || !(getChildAt(mx, my).isPresent() && getChildAt(mx, my).get() == descBox && descBox.visible)) {
+                if (overlay == Overlay.PICKER || overlay == Overlay.ICONS || !(getChildAt(mx, my).isPresent() && getChildAt(mx, my).get() == descBox && descBox.isVisible())) {
                     a.onScroll.accept(sy);
                     return true;
                 }
@@ -4316,7 +4322,7 @@ public class MapScreen extends Screen {
         box.setX(x + 14);
         box.setY(y + 3);
         box.setWidth(w - 18);
-        box.extractRenderState(g, (int) mouseX, (int) mouseY, 0);
+        box.extractRenderState(g);
         hint(g, box, T.s(hintKey));
     }
 
