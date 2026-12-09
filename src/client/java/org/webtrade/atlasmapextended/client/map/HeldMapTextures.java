@@ -389,7 +389,9 @@ public final class HeldMapTextures {
         }
         String path = "/assets/atlasmapextended/textures/gui/markers"
                 + (tinted ? "_tint" : "") + "/" + name + ".png";
-        try (InputStream in = HeldMapTextures.class.getResourceAsStream(path)) {
+        Identifier id = Identifier.fromNamespaceAndPath("atlasmapextended",
+                "textures/gui/markers" + (tinted ? "_tint" : "") + "/" + name + ".png");
+        try (InputStream in = openIcon(id, path)) {
             if (in == null) {
                 ICONS.put(key, null);
                 return null;
@@ -401,6 +403,14 @@ public final class HeldMapTextures {
             ICONS.put(key, null);
             return null;
         }
+    }
+
+    private static InputStream openIcon(Identifier id, String path) throws java.io.IOException {
+        var resource = Minecraft.getInstance().getResourceManager().getResource(id);
+        if (resource.isPresent()) {
+            return resource.get().open();
+        }
+        return HeldMapTextures.class.getResourceAsStream(path);
     }
 
     private static int abgr(int argb) {

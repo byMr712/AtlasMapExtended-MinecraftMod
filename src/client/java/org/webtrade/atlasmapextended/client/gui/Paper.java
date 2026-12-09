@@ -71,20 +71,21 @@ public final class Paper {
     private static final java.util.Map<Identifier, net.minecraft.client.renderer.texture.DynamicTexture> LOADED = new java.util.HashMap<>();
 
     /**
-     * Loads a texture straight from the mod jar. Fabric Loader does not mount mod resources on its
-     * own (that is Fabric API's resource-loader), so the mod stays dependency-free by registering
-     * its PNGs with the texture manager itself.
+     * Loads a texture from the active resource packs first, so texture packs can override the
+     * mod's art, then falls back to the mod jar. Fabric Loader does not mount mod resources on
+     * its own (that is Fabric API's resource-loader), so the jar fallback keeps the mod
+     * dependency-free.
      */
     public static void ensure(Identifier texture) {
-        ensure(texture, "/assets/" + texture.getNamespace() + "/" + texture.getPath());
+        ensure(texture, texture);
     }
 
     /** Loads the image of {@code source} but registers it under {@code texture}. */
     public static void ensureFrom(Identifier texture, Identifier source) {
-        ensure(texture, "/assets/" + source.getNamespace() + "/" + source.getPath());
+        ensure(texture, source);
     }
 
-    private static void ensure(Identifier texture, String path) {
+    private static void ensure(Identifier texture, Identifier source) {
         net.minecraft.client.renderer.texture.TextureManager manager = Minecraft.getInstance().getTextureManager();
         net.minecraft.client.renderer.texture.DynamicTexture loaded = LOADED.get(texture);
         if (loaded != null && manager.getTexture(texture) == loaded) {
@@ -93,7 +94,8 @@ public final class Paper {
         if (MISSING.contains(texture)) {
             return;
         }
-        try (java.io.InputStream in = Paper.class.getResourceAsStream(path)) {
+        String path = "/assets/" + source.getNamespace() + "/" + source.getPath();
+        try (java.io.InputStream in = open(source, path)) {
             if (in == null) {
                 MISSING.add(texture);
                 LOG.warn("Missing texture {}", path);
@@ -107,6 +109,14 @@ public final class Paper {
             MISSING.add(texture);
             LOG.warn("Failed to load texture {}", path, e);
         }
+    }
+
+    private static java.io.InputStream open(Identifier source, String path) throws java.io.IOException {
+        var resource = Minecraft.getInstance().getResourceManager().getResource(source);
+        if (resource.isPresent()) {
+            return resource.get().open();
+        }
+        return Paper.class.getResourceAsStream(path);
     }
 
     /** Frees a texture registered by this mod, so it can be loaded again later. */
