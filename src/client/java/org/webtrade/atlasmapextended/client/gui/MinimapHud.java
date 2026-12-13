@@ -19,7 +19,7 @@ public class MinimapHud {
         MapSession session = MapManager.live();
         LocalPlayer p = mc.player;
         if (!cfg.minimapEnabled || session == null || p == null || mc.level == null
-                || mc.screen instanceof MapScreen) {
+                || mc.screen instanceof MapScreen || mc.options.hideGui) {
             return;
         }
         String dim = mc.level.dimension().location().toString();
