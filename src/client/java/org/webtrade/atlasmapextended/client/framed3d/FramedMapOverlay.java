@@ -21,7 +21,8 @@ public class FramedMapOverlay {
     public List<Stroke> strokes = new ArrayList<>();
 
     public boolean matches(FramedMapKey key) {
-        return dim.equals(key.dimension().location().toString())
+        return key != null && dim != null
+                && dim.equals(key.dimension().location().toString())
                 && centerX == key.centerX()
                 && centerZ == key.centerZ()
                 && scale == key.scale();

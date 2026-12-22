@@ -360,7 +360,7 @@ public class MapMechanicsTest implements FabricClientGameTest {
         check("Base Camp".equals(wp.name), "waypoint parse name");
         check(wp.x == 120 && wp.y == 65 && wp.z == -300, "waypoint parse coords");
         check("minecraft:overworld".equals(wp.dim), "waypoint parse dim");
-        check(wp.color == 0xFF5500, "waypoint parse color");
+        check(wp.color == 0xFFFF5500, "waypoint parse color");
         check("Player1".equals(wp.sharedBy), "waypoint parse sender");
 
         String xaeroStr = "xaero-waypoint:Outpost:O:-45:70:890:3:false:0:Internal-overworld-waypoints";
@@ -391,7 +391,7 @@ public class MapMechanicsTest implements FabricClientGameTest {
         check("Northern Outpost".equals(rWp.name), "region parse name");
         check(rWp.pts != null && rWp.pts.length == 8, "region parse points length");
         check(rWp.pts[0] == 100 && rWp.pts[1] == 100, "region parse first point");
-        check(rWp.color == 0x00FF88, "region parse color");
+        check(rWp.color == 0xFF00FF88, "region parse color");
         check("Main fortress".equals(rWp.description), "region parse description");
 
         net.minecraft.network.chat.Component regChat = WaypointShare.modifyChatMessage(net.minecraft.network.chat.Component.literal("Check " + regionShare));
