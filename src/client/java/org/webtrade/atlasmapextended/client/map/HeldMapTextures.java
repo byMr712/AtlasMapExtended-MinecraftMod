@@ -387,9 +387,8 @@ public final class HeldMapTextures {
         if (cached != null) {
             return cached;
         }
-        String path = "/assets/atlasmapextended/textures/gui/markers"
-                + (tinted ? "_tint" : "") + "/" + name + ".png";
-        try (InputStream in = HeldMapTextures.class.getResourceAsStream(path)) {
+        var id = Paper.id("textures/gui/markers" + (tinted ? "_tint" : "") + "/" + name + ".png");
+        try (InputStream in = Paper.openResource(id)) {
             if (in == null) {
                 ICONS.put(key, null);
                 return null;
