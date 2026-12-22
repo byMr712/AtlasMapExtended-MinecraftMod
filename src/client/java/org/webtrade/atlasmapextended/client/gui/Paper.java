@@ -112,6 +112,7 @@ public final class Paper {
                 return;
             }
             if (loaded != null) {
+                LOADED.remove(texture);
                 loaded.close();
             }
             DynTexture created = new DynTexture(texture, "atlasmapextended texture",

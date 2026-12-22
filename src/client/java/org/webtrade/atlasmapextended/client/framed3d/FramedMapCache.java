@@ -36,8 +36,14 @@ public final class FramedMapCache {
     /** Do not retry a failed server sample more often than this (ticks). */
     private static final int SERVER_RETRY_TICKS = 600;
     private static final Map<String, Entry> ENTRIES = new HashMap<>();
-    /** Loaded/sampled volumes shared by every rotation/tile of the same map. */
-    private static final Map<FramedMapKey, FramedMapVolume> STORED = new HashMap<>();
+    /** Loaded/sampled volumes shared by every rotation/tile of the same map (LRU-capped). */
+    private static final int MAX_STORED = 96;
+    private static final Map<FramedMapKey, FramedMapVolume> STORED = new java.util.LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<FramedMapKey, FramedMapVolume> eldest) {
+            return size() > MAX_STORED;
+        }
+    };
     /** Maps whose full area is currently being sampled from the integrated server. */
     private static final Set<FramedMapKey> SERVER_SAMPLES = ConcurrentHashMap.newKeySet();
     private static final Map<FramedMapKey, Long> SERVER_RETRY_AT = new HashMap<>();
@@ -265,6 +271,10 @@ public final class FramedMapCache {
         if (level == null || !ModConfig.get().framedMaps3D) {
             return;
         }
+        long now = Minecraft.getInstance().level != null ? Minecraft.getInstance().level.getGameTime() : 0L;
+        if (ENTRIES.size() > 128) {
+            ENTRIES.values().removeIf(e -> !e.sampling && !e.building && now - e.lastSeenTick > 6000);
+        }
         for (Entry entry : ENTRIES.values()) {
             if (!entry.key.dimension().equals(level.dimension())) {
                 // The integrated server can still load the map's dimension,
@@ -281,11 +291,13 @@ public final class FramedMapCache {
                 }
                 if (entry.cursor >= FramedMapVolume.COLUMNS) {
                     entry.sampling = false;
-                    entry.complete = validCount(entry.volume) == FramedMapVolume.COLUMNS;
-                    STORED.put(entry.key, entry.volume);
-                    FramedMapDebug.detail("sampled map={} mask={} valid={}", entry.key.mapId(), entry.mask,
-                            validCount(entry.volume));
-                    FramedMapStorage.save(entry.key, entry.volume);
+                    int valid = validCount(entry.volume);
+                    entry.complete = valid == FramedMapVolume.COLUMNS;
+                    if (valid > 0) {
+                        STORED.put(entry.key, entry.volume);
+                        FramedMapStorage.save(entry.key, entry.volume);
+                    }
+                    FramedMapDebug.detail("sampled map={} mask={} valid={}", entry.key.mapId(), entry.mask, valid);
                     startBuild(entry);
                 }
                 continue;
@@ -388,7 +400,7 @@ public final class FramedMapCache {
             if (!entry.key.equals(job.key)) {
                 continue;
             }
-            entry.volume = job.volume;
+            entry.volume = complete ? job.volume : job.volume.copy();
             entry.complete = complete;
             entry.sampling = false;
             entry.dirty = false;
@@ -426,7 +438,7 @@ public final class FramedMapCache {
      * background and rebuild once something was filled in.
      */
     private static void retryMissing(ClientLevel level, Entry entry) {
-        if (entry.building) {
+        if (entry.building || level.getGameTime() - entry.lastSeenTick > 200) {
             return;
         }
         int filled = 0;
@@ -451,6 +463,10 @@ public final class FramedMapCache {
         }
         if (entry.dirty && level.getGameTime() - entry.lastBuildTick > 40) {
             entry.dirty = false;
+            if (validCount(entry.volume) == FramedMapVolume.COLUMNS) {
+                entry.complete = true;
+                STORED.put(entry.key, entry.volume);
+            }
             FramedMapStorage.save(entry.key, entry.volume);
             startBuild(entry);
         }
@@ -481,6 +497,7 @@ public final class FramedMapCache {
         int col = entry.tileCol;
         int row = entry.tileRow;
         int rotation = entry.tileRotation;
+        int configuredStartY = ModConfig.get().framedMapsStartY;
         MESH_POOL.execute(() -> {
             if (fillBorders) {
                 source.fillMissingBorders(BORDER_FILL);
@@ -498,13 +515,13 @@ public final class FramedMapCache {
             if (valid == 0) {
                 FramedMapDebug.detail("build map={} mask={} skipped: no valid columns", key.mapId(), mask);
                 Minecraft.getInstance().execute(() -> {
-                    if (ENTRIES.get(entry.id) == entry) {
+                    if (ENTRIES.get(entry.id) == entry && entry.generation == generation) {
                         entry.building = false;
                     }
                 });
                 return;
             }
-            int mainY = chooseStartY(ModConfig.get().framedMapsStartY, minSurface, maxSurface);
+            int mainY = chooseStartY(configuredStartY, minSurface, maxSurface);
             // The configured level is the "main" height; terrain up to 20
             // blocks below it is still part of the relief and forms the base.
             int startY = Math.max(key.minY(), mainY - BELOW_BASELINE);
@@ -521,7 +538,7 @@ public final class FramedMapCache {
                 Storage.LOG.error("[AtlasMap3D] mesh build failed map={} mask={} tile={}x{} col={} row={}",
                         key.mapId(), mask, div, div, col, row, t);
                 Minecraft.getInstance().execute(() -> {
-                    if (ENTRIES.get(entry.id) == entry) {
+                    if (ENTRIES.get(entry.id) == entry && entry.generation == generation) {
                         entry.building = false;
                     }
                 });

@@ -156,7 +156,7 @@
   "atlasmapextended.settings.mm_markers": "Markers: %s",
   "atlasmapextended.settings.mm_rulers": "Show ruler on minimap: %s",
   "atlasmapextended.list.rulers_section": "Rulers (%s)",
-  "atlasmapextended.list.section.rulers": "Rulers (%s)",
+  "atlasmapextended.list.section.rulers": "Rulers",
   "atlasmapextended.ruler.default_name": "Ruler %s",
   "atlasmapextended.ruler.unit": "bl.",
   "atlasmapextended.ruler.length_label": "Length: %s bl.",

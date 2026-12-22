@@ -4,7 +4,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.BlockModelRenderState;
 import net.minecraft.client.renderer.entity.ItemFrameRenderer;
@@ -17,7 +16,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.joml.Matrix4f;
 import org.webtrade.atlasmapextended.client.data.ModConfig;
 import org.webtrade.atlasmapextended.client.framed3d.FramedMapConnections;
 import org.webtrade.atlasmapextended.client.framed3d.FramedMapRenderer;
@@ -38,14 +36,15 @@ public class ItemFrameRendererMixin {
             CameraRenderState camera,
             CallbackInfo ci
     ) {
-        if (state.mapId != null && Minecraft.getInstance().level != null) {
-            MapItemSavedData data = Minecraft.getInstance().level.getMapData(state.mapId);
+        ClientLevel level = Minecraft.getInstance().level;
+        if (state.mapId != null && level != null) {
+            MapItemSavedData data = level.getMapData(state.mapId);
             if (data != null) {
                 BlockPos framePos = BlockPos.containing(state.x, state.y, state.z);
-                MapLocationResolver.resolve(Minecraft.getInstance().level, state.mapId, data, framePos);
+                MapLocationResolver.resolve(level, state.mapId, data, framePos);
             }
         }
-        FramedMapConnections.begin(Minecraft.getInstance().level, state, camera);
+        FramedMapConnections.begin(level, state, camera);
     }
 
     @Inject(

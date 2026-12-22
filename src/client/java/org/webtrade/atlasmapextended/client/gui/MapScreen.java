@@ -311,6 +311,7 @@ public class MapScreen extends Screen {
         if (open) {
             markersOpen = false;
             regionsOpen = false;
+            rulersOpen = false;
             markerSearch = "";
             regionSearch = "";
             search = "";
@@ -613,6 +614,7 @@ public class MapScreen extends Screen {
         if (ownsSession) {
             session.close();
         }
+        view.release();
         ImageCache.clear();
     }
 
@@ -1370,20 +1372,25 @@ public class MapScreen extends Screen {
             hit(x, hy, w, hh, toggle);
         }
         int sx = eye != null ? x + w - 48 : x + w - 26;
-        boolean hs = canHover && Paper.inside(mx, my, sx, y + 1, 16, 16);
+        boolean btnVisible = y + 1 >= top && y + 17 <= bottom;
+        boolean hs = canHover && btnVisible && Paper.inside(mx, my, sx, y + 1, 16, 16);
         Paper.iconButton(g, Paper.tool("sort"), sx, y + 1, 16, hs, false);
         if (hs) {
             tooltip = T.tr("sort." + sorts[Math.floorMod(sortIndex, sorts.length)]);
         }
-        hit(sx, y + 1, 16, 16, next, prev);
+        if (btnVisible) {
+            hit(sx, y + 1, 16, 16, next, prev);
+        }
         if (eye != null) {
             int ex = x + w - 26;
-            boolean he = canHover && Paper.inside(mx, my, ex, y + 1, 16, 16);
+            boolean he = canHover && btnVisible && Paper.inside(mx, my, ex, y + 1, 16, 16);
             Paper.iconButton(g, Paper.tool(anyVisible ? "eye" : "eye_off"), ex, y + 1, 16, he, false);
             if (he) {
                 tooltip = T.tr(anyVisible ? "list.hide_all" : "list.show_all");
             }
-            hit(ex, y + 1, 16, 16, eye);
+            if (btnVisible) {
+                hit(ex, y + 1, 16, 16, eye);
+            }
         }
     }
 
@@ -1481,7 +1488,7 @@ public class MapScreen extends Screen {
         ui(lx, ly, lw, lh);
         hit(lx, ly, lw, lh, () -> {
         });
-        int total = session.regions(dim).size();
+        int total = session.regions(dim).size() + session.rulers(dim).size();
         for (Marker m : session.markers) {
             if (m.dim.equals(dim)) {
                 total++;
@@ -1496,6 +1503,7 @@ public class MapScreen extends Screen {
         boolean globalSearch = !search.isBlank();
         List<Marker> markers = sortedMarkers(globalSearch ? search : markerSearch);
         List<Region> regions = sortedRegions(globalSearch ? search : regionSearch);
+        List<SavedRuler> savedRulers = sortedRulers(globalSearch ? search : "");
         int top = sy + 20;
         int bottom = ly + lh - 8;
         int areaH = bottom - top;
@@ -1503,7 +1511,6 @@ public class MapScreen extends Screen {
         boolean hasMarkers = session.markers.stream().anyMatch(m -> m.dim.equals(dim));
         boolean hasRegions = !session.regions(dim).isEmpty();
         boolean hasRulers = !session.rulers(dim).isEmpty();
-        List<SavedRuler> savedRulers = session.rulers(dim);
         int contentH;
         if (globalSearch) {
             int found = markers.size() + regions.size() + savedRulers.size();
@@ -1525,7 +1532,7 @@ public class MapScreen extends Screen {
 
         if (globalSearch) {
             // no section headers while searching: show every match in one flat list
-            if (markers.isEmpty() && regions.isEmpty()) {
+            if (markers.isEmpty() && regions.isEmpty() && savedRulers.isEmpty()) {
                 g.text(font, T.tr("list.nothing_found"), lx + 12, y + 4, Paper.DISABLED, false);
             } else {
                 for (Marker m : markers) {
@@ -1537,6 +1544,12 @@ public class MapScreen extends Screen {
                 for (Region r : regions) {
                     if (y + rowH >= top && y <= bottom) {
                         drawRegionRow(g, mx, my, lx, lw, top, bottom, y, rowH, r, ref);
+                    }
+                    y += rowH;
+                }
+                for (SavedRuler r : savedRulers) {
+                    if (y + rowH >= top && y <= bottom) {
+                        drawRulerRow(g, mx, my, lx, lw, top, bottom, y, rowH, r);
                     }
                     y += rowH;
                 }
@@ -2624,8 +2637,36 @@ public class MapScreen extends Screen {
         selectedRulerId = r.id;
     }
 
+    private List<SavedRuler> sortedRulers(String query) {
+        String q = query == null ? "" : query.trim().toLowerCase(java.util.Locale.ROOT);
+        List<SavedRuler> out = new ArrayList<>();
+        for (SavedRuler r : session.rulers(dim)) {
+            if (r == null || (r.dim != null && !dim.equals(r.dim))) {
+                continue;
+            }
+            if (!q.isEmpty()) {
+                String n = r.name == null ? "" : r.name.toLowerCase(java.util.Locale.ROOT);
+                String d = r.description == null ? "" : r.description.toLowerCase(java.util.Locale.ROOT);
+                if (!n.contains(q) && !d.contains(q)) {
+                    continue;
+                }
+            }
+            out.add(r);
+        }
+        int sort = Math.floorMod(cfg.rulerSort, REGION_SORTS.length);
+        double[] ref = referencePoint();
+        switch (sort) {
+            case 0 -> out.sort(java.util.Comparator.comparingLong((SavedRuler r) -> r.created).reversed());
+            case 1 -> out.sort(java.util.Comparator.comparingLong(r -> r.created));
+            case 2 -> out.sort(java.util.Comparator.comparing(r -> r.name == null ? "" : r.name.toLowerCase(java.util.Locale.ROOT)));
+            case 3 -> out.sort(java.util.Comparator.comparingDouble(r ->
+                    Math.hypot((r.startX() + r.endX()) * 0.5 - ref[0], (r.startZ() + r.endZ()) * 0.5 - ref[1])));
+        }
+        return out;
+    }
+
     private void deleteSavedRuler(SavedRuler r) {
-        session.rulers(dim).remove(r);
+        session.rulers(r.dim == null ? dim : r.dim).remove(r);
         session.saveRulers();
         if (selectedRuler == r) {
             selectedRuler = null;
@@ -2637,8 +2678,8 @@ public class MapScreen extends Screen {
     private void drawRulerRow(GuiGraphicsExtractor g, int mx, int my, int lx, int lw, int top, int bottom, int y, int rowH, SavedRuler r) {
         int rx = lx + 8;
         int rw = lw - 16;
-        boolean sel = r.id.equals(selectedRulerId);
-        boolean hov = Paper.inside(mx, my, rx, y, rw, rowH - 2);
+        boolean sel = r.id != null && r.id.equals(selectedRulerId);
+        boolean hov = overlay == Overlay.NONE && Paper.inside(mx, my, rx, y, rw, rowH - 2) && my >= top && my < bottom;
         if (sel || hov) {
             g.fill(rx, y, rx + rw, y + rowH - 2, sel ? Paper.a(Paper.GOLD, 0x44) : Paper.a(Paper.INK, 0x18));
         }
@@ -2653,6 +2694,9 @@ public class MapScreen extends Screen {
         int hh = Math.min(y + rowH - 2, bottom) - hy;
         if (hh > 0) {
             hit(rx, hy, rw, hh, () -> {
+                if (r.dim != null && !r.dim.equals(dim)) {
+                    switchDim(r.dim);
+                }
                 view.cx = (r.startX() + r.endX()) * 0.5;
                 view.cz = (r.startZ() + r.endZ()) * 0.5;
                 openRulerView(r);
@@ -2669,9 +2713,14 @@ public class MapScreen extends Screen {
         int px = width - pw - 8;
         int py = 8;
         int ph = Math.min(height - 16, 178);
+        boolean canHover = overlay == Overlay.NONE;
+        boolean canTp = cfg.teleport && session.isLive();
         Paper.panel(g, px, py, pw, ph);
+        ui(px, py, pw, ph);
+        hit(px, py, pw, ph, () -> {
+        });
         int cx = px + pw - 18;
-        boolean hc = Paper.inside(mx, my, cx, py + 5, 13, 13);
+        boolean hc = canHover && Paper.inside(mx, my, cx, py + 5, 13, 13);
         Paper.iconButton(g, Paper.tool("close"), cx, py + 5, 13, hc, false);
         hit(cx, py + 5, 13, 13, () -> {
             selectedRuler = null;
@@ -2707,7 +2756,7 @@ public class MapScreen extends Screen {
         // Screenshots row (attach file / count)
         int shotCount = r.screenshots == null ? 0 : r.screenshots.size();
         int bw = (pw - 20) / 2;
-        boolean hs = Paper.inside(mx, my, px + 8, y, bw, 16);
+        boolean hs = canHover && Paper.inside(mx, my, px + 8, y, bw, 16);
         Paper.iconTextButton(g, font, Paper.tool("camera"), T.tr("ruler.shots", shotCount), px + 8, y, bw, 16, hs, false);
         hit(px + 8, y, bw, 16, () -> {
             if (r.screenshots == null) {
@@ -2717,42 +2766,52 @@ public class MapScreen extends Screen {
             FileDialogs.openImages(T.s("shots.dialog_title"), start, paths -> {
                 if (paths != null) {
                     for (Path file : paths) {
-                        ImageCache.importImage(session.screenshotsDir(), file).thenAccept(saved -> {
+                        ImageCache.importImage(file, session.screenshotsDir()).thenAccept(saved -> {
                             if (saved != null) {
                                 minecraft.execute(() -> {
-                                    r.screenshots.add(saved);
-                                    session.saveRulers();
+                                    if (session.rulers(r.dim == null ? dim : r.dim).contains(r)) {
+                                        if (r.screenshots == null) {
+                                            r.screenshots = new ArrayList<>();
+                                        }
+                                        r.screenshots.add(saved);
+                                        session.saveRulers();
+                                    }
                                 });
                             }
                         });
                     }
-                    session.saveRulers();
                 }
             });
         });
 
-        boolean hh = Paper.inside(mx, my, px + 12 + bw, y, bw, 16);
+        boolean hh = canHover && Paper.inside(mx, my, px + 12 + bw, y, bw, 16);
         Paper.iconTextButton(g, font, Paper.tool(r.hidden ? "eye" : "eye_off"),
-                T.tr(r.hidden ? "button.show" : "button.hide"), px + 12 + bw, y, bw, 16, hh, false);
+                T.tr(r.hidden ? "marker.show" : "marker.hide"), px + 12 + bw, y, bw, 16, hh, false);
         hit(px + 12 + bw, y, bw, 16, () -> {
             r.hidden = !r.hidden;
             session.saveRulers();
         });
         y += 20;
 
-        boolean hf = Paper.inside(mx, my, px + 8, y, bw, 16);
-        Paper.iconTextButton(g, font, Paper.tool("target"), T.tr("button.focus"), px + 8, y, bw, 16, hf, false);
-        hit(px + 8, y, bw, 16, () -> {
+        int fw = canTp ? bw : pw - 16;
+        boolean hf = canHover && Paper.inside(mx, my, px + 8, y, fw, 16);
+        Paper.iconTextButton(g, font, Paper.tool("target"), T.tr("button.goto"), px + 8, y, fw, 16, hf, false);
+        hit(px + 8, y, fw, 16, () -> {
+            if (r.dim != null && !r.dim.equals(dim)) {
+                switchDim(r.dim);
+            }
             view.cx = (r.startX() + r.endX()) * 0.5;
             view.cz = (r.startZ() + r.endZ()) * 0.5;
         });
 
-        boolean ht = Paper.inside(mx, my, px + 12 + bw, y, bw, 16);
-        Paper.iconTextButton(g, font, Paper.tool("arrow"), T.tr("button.teleport"), px + 12 + bw, y, bw, 16, ht, true);
-        hit(px + 12 + bw, y, bw, 16, () -> overlay = Overlay.RULER_TELEPORT);
+        if (canTp) {
+            boolean ht = canHover && Paper.inside(mx, my, px + 12 + bw, y, bw, 16);
+            Paper.iconTextButton(g, font, Paper.tool("arrow"), T.tr("button.teleport"), px + 12 + bw, y, bw, 16, ht, true);
+            hit(px + 12 + bw, y, bw, 16, () -> overlay = Overlay.RULER_TELEPORT);
+        }
         y += 22;
 
-        boolean hd = Paper.inside(mx, my, px + 8, y, pw - 16, 16);
+        boolean hd = canHover && Paper.inside(mx, my, px + 8, y, pw - 16, 16);
         Paper.iconTextButton(g, font, Paper.tool("trash"), T.tr("button.delete"), px + 8, y, pw - 16, 16, hd, false);
         hit(px + 8, y, pw - 16, 16, () -> deleteSavedRuler(r));
     }
@@ -3098,6 +3157,8 @@ public class MapScreen extends Screen {
             return;
         }
         dim = d;
+        selectedRuler = null;
+        selectedRulerId = null;
         if (listOpen) {
             listScroll = 0;
         }
@@ -3184,6 +3245,8 @@ public class MapScreen extends Screen {
         workingRegion = null;
         regionMode = false;
         selectedRegionId = null;
+        selectedRuler = null;
+        selectedRulerId = null;
         selected = m;
         panel = Panel.VIEW;
         descScroll = 0;
@@ -3201,6 +3264,8 @@ public class MapScreen extends Screen {
         selectedRegion = null;
         workingRegion = null;
         regionMode = false;
+        selectedRuler = null;
+        selectedRulerId = null;
         selected = m;
         working = m.copy();
         workingIsNew = isNew;
@@ -3993,6 +4058,8 @@ public class MapScreen extends Screen {
         selectedRegion = r;
         regionMode = true;
         selectedRegionId = r.id;
+        selectedRuler = null;
+        selectedRulerId = null;
         selected = regionProxy(r);
         working = null;
         workingRegion = null;
@@ -4008,6 +4075,8 @@ public class MapScreen extends Screen {
         selectedRegion = r;
         regionMode = true;
         selectedRegionId = r.id;
+        selectedRuler = null;
+        selectedRulerId = null;
         workingRegion = r.copy();
         selected = regionProxy(r);
         working = regionProxy(r);
@@ -4624,7 +4693,7 @@ public class MapScreen extends Screen {
             return true;
         }
         if (key == InputConstants.KEY_DELETE) {
-            if (selectedRuler != null) {
+            if (panel == Panel.NONE && selectedRuler != null) {
                 deleteSavedRuler(selectedRuler);
                 return true;
             }
@@ -5127,7 +5196,7 @@ public class MapScreen extends Screen {
                 return;
             }
 
-            boolean isLive = session.isLive() || (MapManager.live() != null && targetId.equals(MapManager.live().meta.id));
+            boolean isLive = (session != null && session.isLive()) || (MapManager.live() != null && targetId.equals(MapManager.live().meta.id));
             if (isLive) {
                 MapManager.discardLive();
             } else if (session != null) {
@@ -5181,6 +5250,9 @@ public class MapScreen extends Screen {
                 }
                 if (Files.exists(srcDir.resolve("regions.json"))) {
                     Files.copy(srcDir.resolve("regions.json"), dstDir.resolve("regions.json"), StandardCopyOption.REPLACE_EXISTING);
+                }
+                if (Files.exists(srcDir.resolve("rulers.json"))) {
+                    Files.copy(srcDir.resolve("rulers.json"), dstDir.resolve("rulers.json"), StandardCopyOption.REPLACE_EXISTING);
                 }
                 if (Files.isDirectory(srcDir.resolve("screenshots"))) {
                     Storage.copyRecursive(srcDir.resolve("screenshots"), dstDir.resolve("screenshots"));

@@ -14,8 +14,8 @@ public class MapTile {
     public final Identifier id;
     private final DynTexture texture;
     boolean textureDirty;
-    boolean diskDirty;
-    long lastUsed = System.currentTimeMillis();
+    volatile boolean diskDirty;
+    volatile long lastUsed = System.currentTimeMillis();
 
     MapTile(String key, int rx, int rz, NativeImage image) {
         this.rx = rx;
@@ -24,7 +24,7 @@ public class MapTile {
         this.texture = new DynTexture(id, "atlasmapextended tile " + key + " " + rx + "," + rz, image, false);
     }
 
-    public void setPixel(int x, int z, int argb) {
+    public synchronized void setPixel(int x, int z, int argb) {
         NativeImage img = texture.getPixels();
         if (img != null && img.getPixel(x, z) != argb) {
             img.setPixel(x, z, argb);
@@ -33,7 +33,7 @@ public class MapTile {
         }
     }
 
-    public int getPixel(int x, int z) {
+    public synchronized int getPixel(int x, int z) {
         NativeImage img = texture.getPixels();
         return img == null ? 0 : img.getPixel(x, z);
     }
@@ -42,7 +42,7 @@ public class MapTile {
         lastUsed = System.currentTimeMillis();
     }
 
-    void upload() {
+    synchronized void upload() {
         if (textureDirty) {
             texture.upload();
             textureDirty = false;
@@ -50,13 +50,17 @@ public class MapTile {
     }
 
     /** Copies the pixels so that they can be written to disk off-thread. */
-    NativeImage snapshot() {
+    synchronized NativeImage snapshot() {
+        NativeImage src = texture.getPixels();
+        if (src == null) {
+            return null;
+        }
         NativeImage copy = new NativeImage(SIZE, SIZE, false);
-        copy.copyFrom(texture.getPixels());
+        copy.copyFrom(src);
         return copy;
     }
 
-    void release() {
+    synchronized void release() {
         texture.close();
     }
 }

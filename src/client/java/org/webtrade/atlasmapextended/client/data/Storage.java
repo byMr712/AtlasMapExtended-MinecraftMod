@@ -53,12 +53,12 @@ public final class Storage {
 
     public static synchronized void migrateLegacyIfPresent() {
         if (migrated) return;
-        migrated = true;
         try {
             Minecraft mc = Minecraft.getInstance();
             if (mc == null || mc.gameDirectory == null) {
                 return;
             }
+            migrated = true;
             Path gameDir = mc.gameDirectory.toPath();
             Path legacyRoot = gameDir.resolve("atlasmap");
             if (!Files.isDirectory(legacyRoot)) {
@@ -125,15 +125,25 @@ public final class Storage {
     public static Path worldDir(String id) {
         migrateLegacyIfPresent();
         Path root = worldsDir().toAbsolutePath().normalize();
-        Path dir = root.resolve(id).toAbsolutePath().normalize();
-        if (!dir.startsWith(root) || dir.equals(root)) {
+        if (id == null || id.isEmpty()) {
+            return root.resolve(sanitize(""));
+        }
+        try {
+            Path dir = root.resolve(id).toAbsolutePath().normalize();
+            if (!dir.startsWith(root) || dir.equals(root)) {
+                return root.resolve(sanitize(id));
+            }
+            return dir;
+        } catch (java.nio.file.InvalidPathException e) {
             return root.resolve(sanitize(id));
         }
-        return dir;
     }
 
     /** Makes a file name out of any string; non-latin letters are kept, a hash avoids collisions. */
     public static String sanitize(String s) {
+        if (s == null) {
+            s = "";
+        }
         StringBuilder b = new StringBuilder();
         boolean changed = false;
         for (int i = 0; i < s.length(); i++) {
@@ -146,7 +156,7 @@ public final class Storage {
             }
         }
         String r = b.toString();
-        if (changed || r.isEmpty() || r.chars().allMatch(ch -> ch == '_')) {
+        if (changed || r.isEmpty() || ".".equals(r) || "..".equals(r) || r.chars().allMatch(ch -> ch == '_')) {
             r += "_" + Integer.toHexString(s.hashCode());
         }
         return r;

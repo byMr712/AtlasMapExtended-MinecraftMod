@@ -35,7 +35,9 @@ import org.webtrade.atlasmapextended.mixin.client.ScreenAccessor;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.stream.Stream;
@@ -52,7 +54,7 @@ public final class AtlasMapExtendedCommon {
     private static boolean deathMarkerHandled;
     private static Marker pendingShotMarker;
     private static MapSession pendingShotSession;
-    private static long pendingShotBefore;
+    private static Set<String> pendingShotExisting = Set.of();
     private static int pendingShotTicks;
     private static int heldMapTick;
     private static boolean loggedConfig;
@@ -195,18 +197,25 @@ public final class AtlasMapExtendedCommon {
         m.created = System.currentTimeMillis();
         session.markers.add(m);
         if (limit < 4) {
-            Marker oldest = null;
             int count = 0;
             for (Marker x : session.markers) {
                 if (x.death && x.deathEpoch == cfg.deathEpoch) {
                     count++;
-                    if (oldest == null) {
+                }
+            }
+            while (count > max) {
+                Marker oldest = null;
+                for (Marker x : session.markers) {
+                    if (x.death && x.deathEpoch == cfg.deathEpoch && x != m
+                            && (oldest == null || x.created < oldest.created)) {
                         oldest = x;
                     }
                 }
-            }
-            if (count > max && oldest != null && oldest != m) {
+                if (oldest == null) {
+                    break;
+                }
                 session.markers.remove(oldest);
+                count--;
             }
         }
         session.saveMarkers();
@@ -216,11 +225,15 @@ public final class AtlasMapExtendedCommon {
     private static void captureDeathScreenshot(Minecraft mc, MapSession session, Marker marker) {
         pendingShotMarker = marker;
         pendingShotSession = session;
-        pendingShotBefore = newestScreenshot(mc.gameDirectory.toPath().resolve("screenshots"));
+        pendingShotExisting = existingScreenshots(mc.gameDirectory.toPath().resolve("screenshots"));
         pendingShotTicks = 60;
         try {
             Screenshot.grab(mc.gameDirectory, mc.gameRenderer.mainRenderTarget(), ignored -> {});
         } catch (Throwable t) {
+            pendingShotMarker = null;
+            pendingShotSession = null;
+            pendingShotExisting = Set.of();
+            pendingShotTicks = 0;
             Storage.LOG.warn("Failed to capture the death screenshot", t);
         }
     }
@@ -229,13 +242,14 @@ public final class AtlasMapExtendedCommon {
         if (pendingShotMarker == null) {
             return;
         }
-        if (pendingShotTicks-- <= 0) {
+        if (pendingShotSession == null || MapManager.live() != pendingShotSession || pendingShotTicks-- <= 0) {
             pendingShotMarker = null;
             pendingShotSession = null;
+            pendingShotExisting = Set.of();
             return;
         }
         Path dir = mc.gameDirectory.toPath().resolve("screenshots");
-        Path shot = newestScreenshotAfter(dir, pendingShotBefore);
+        Path shot = newestNewScreenshot(dir, pendingShotExisting);
         if (shot == null) {
             return;
         }
@@ -243,30 +257,32 @@ public final class AtlasMapExtendedCommon {
         MapSession session = pendingShotSession;
         pendingShotMarker = null;
         pendingShotSession = null;
-        if (session == null) {
-            return;
-        }
+        pendingShotExisting = Set.of();
         ImageCache.importDeathImage(shot, session.screenshotsDir()).thenAcceptAsync(name -> {
-            if (name != null) {
+            if (name != null && MapManager.live() == session) {
                 marker.screenshots.add(name);
                 session.saveMarkers();
             }
         }, mc);
     }
-    private static long newestScreenshot(Path dir) {
+
+    private static Set<String> existingScreenshots(Path dir) {
+        Set<String> names = new HashSet<>();
         try (Stream<Path> files = Files.list(dir)) {
-            return files.filter(p -> p.getFileName().toString().endsWith(".png"))
-                    .mapToLong(p -> p.toFile().lastModified())
-                    .max().orElse(0L);
-        } catch (Exception e) {
-            return 0L;
+            files.map(p -> p.getFileName().toString())
+                    .filter(n -> n.endsWith(".png"))
+                    .forEach(names::add);
+        } catch (Exception ignored) {
         }
+        return names;
     }
 
-    private static Path newestScreenshotAfter(Path dir, long after) {
+    private static Path newestNewScreenshot(Path dir, Set<String> before) {
         try (Stream<Path> files = Files.list(dir)) {
-            return files.filter(p -> p.getFileName().toString().endsWith(".png"))
-                    .filter(p -> p.toFile().lastModified() >= after)
+            return files.filter(p -> {
+                        String n = p.getFileName().toString();
+                        return n.endsWith(".png") && !before.contains(n);
+                    })
                     .max(Comparator.comparingLong(p -> p.toFile().lastModified()))
                     .orElse(null);
         } catch (Exception e) {
