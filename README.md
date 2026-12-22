@@ -10,7 +10,7 @@
 <div align="center">
 
 ![Java 25+](https://img.shields.io/badge/Java-25+-blue.svg)
-![Minecraft](https://img.shields.io/badge/Minecraft-26.3-blue.svg)
+![Minecraft](https://img.shields.io/badge/Minecraft-26.4-blue.svg)
 ![Fabric](https://img.shields.io/badge/Loader-Fabric-blue.svg)
 ![NeoForge](https://img.shields.io/badge/Loader-NeoForge-blue.svg)
 ![License](https://img.shields.io/badge/License-MIT-blue.svg)
@@ -57,8 +57,8 @@
 
 1. Установите [Fabric Loader](https://fabricmc.net/use/) (0.20.1 или новее) или [NeoForge](https://neoforged.net/) для Minecraft **26.4**.
 2. Положите в папку `mods` один JAR под свой загрузчик:
-   - `AtlasMapExtended-Fabric-26.4-v1.1.2.jar` — для Fabric;
-   - `AtlasMapExtended-NeoForge-26.4-v1.1.2.jar` — для NeoForge.
+   - `AtlasMapExtended-Fabric-26.4-v1.1.5.jar` — для Fabric;
+   - `AtlasMapExtended-NeoForge-26.4-v1.1.5.jar` — для NeoForge.
 3. Запустите игру.
 
 Мод нужен только на клиенте, ставить его на сервер не надо.
@@ -123,8 +123,8 @@
 
 Команда собирает сразу два файла в `build/libs/`:
 
-- `AtlasMapExtended-Fabric-26.4-v1.1.2.jar`
-- `AtlasMapExtended-NeoForge-26.4-v1.1.2.jar`
+- `AtlasMapExtended-Fabric-26.4-v1.1.5.jar`
+- `AtlasMapExtended-NeoForge-26.4-v1.1.5.jar`
 
 Игровые тесты со скриншотами запускаются командой `./gradlew runClientGameTest`, скриншоты сохраняются в `build/run/clientGameTest/screenshots/`.
 
