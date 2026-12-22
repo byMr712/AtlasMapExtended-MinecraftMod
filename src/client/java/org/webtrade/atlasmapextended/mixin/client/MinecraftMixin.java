@@ -11,6 +11,7 @@ import org.webtrade.atlasmapextended.client.AtlasMapExtendedCommon;
 import org.webtrade.atlasmapextended.client.data.ModConfig;
 import org.webtrade.atlasmapextended.client.gui.WorldMarkerHud;
 import org.webtrade.atlasmapextended.client.map.MapLocationResolver;
+import org.webtrade.atlasmapextended.client.data.Storage;
 import org.webtrade.atlasmapextended.client.map.MapManager;
 
 /** Replaces Fabric API's client tick and client stopping events. */
@@ -26,6 +27,7 @@ public class MinecraftMixin {
     private void atlasmapextended$close(CallbackInfo ci) {
         MapLocationResolver.clear();
         MapManager.onDisconnect();
+        Storage.flushIO();
     }
 
     /** Queue the screenshot so the next frame can be drawn without world marker icons. */
