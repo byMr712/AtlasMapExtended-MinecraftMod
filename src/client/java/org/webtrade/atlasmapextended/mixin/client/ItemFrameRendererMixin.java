@@ -39,14 +39,15 @@ public class ItemFrameRendererMixin {
             CameraRenderState camera,
             CallbackInfo ci
     ) {
-        if (state.mapId != null && Minecraft.getInstance().level != null) {
-            MapItemSavedData data = Minecraft.getInstance().level.getMapData(state.mapId);
+        ClientLevel level = Minecraft.getInstance().level;
+        if (state.mapId != null && level != null) {
+            MapItemSavedData data = level.getMapData(state.mapId);
             if (data != null) {
                 BlockPos framePos = BlockPos.containing(state.x, state.y, state.z);
-                MapLocationResolver.resolve(Minecraft.getInstance().level, state.mapId, data, framePos);
+                MapLocationResolver.resolve(level, state.mapId, data, framePos);
             }
         }
-        FramedMapConnections.begin(Minecraft.getInstance().level, state, camera);
+        FramedMapConnections.begin(level, state, camera);
     }
 
     @Inject(

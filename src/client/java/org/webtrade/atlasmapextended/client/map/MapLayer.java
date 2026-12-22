@@ -29,9 +29,9 @@ public class MapLayer {
     private final Path dir;
     private final Map<Long, MapTile> tiles = new ConcurrentHashMap<>();
     private volatile Long newestTile;
-    private final Set<Long> onDisk = new HashSet<>();
-    private final Set<Long> broken = new HashSet<>();
-    private final Set<Long> loading = new HashSet<>();
+    private final Set<Long> onDisk = ConcurrentHashMap.newKeySet();
+    private final Set<Long> broken = ConcurrentHashMap.newKeySet();
+    private final Set<Long> loading = ConcurrentHashMap.newKeySet();
     private volatile boolean closed;
 
     MapLayer(String worldId, String dim, Path dir) {
@@ -131,11 +131,9 @@ public class MapLayer {
             t.touch();
             return t;
         }
-        if (onDisk.contains(k) && !broken.contains(k)) {
-            if (com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) {
-                return load(rx, rz);
-            }
-            loadAsync(rx, rz);
+        if (onDisk.contains(k) && !broken.contains(k)
+                && com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) {
+            return load(rx, rz);
         }
         return null;
     }
@@ -168,28 +166,35 @@ public class MapLayer {
                     img.close();
                     img = null;
                 }
-            } catch (IOException e) {
+            } catch (Exception e) {
                 Storage.LOG.warn("Failed to load map tile {}", file, e);
             }
             final NativeImage loaded = img;
-            Minecraft.getInstance().execute(() -> {
-                try {
-                    if (closed || tiles.containsKey(k)) {
-                        if (loaded != null) {
-                            loaded.close();
+            try {
+                Minecraft.getInstance().execute(() -> {
+                    try {
+                        if (closed || tiles.containsKey(k)) {
+                            if (loaded != null) {
+                                loaded.close();
+                            }
+                            return;
                         }
-                        return;
+                        if (loaded == null) {
+                            broken.add(k);
+                            return;
+                        }
+                        MapTile tile = new MapTile(key, rx, rz, loaded);
+                        tiles.put(k, tile);
+                    } finally {
+                        loading.remove(k);
                     }
-                    if (loaded == null) {
-                        broken.add(k);
-                        return;
-                    }
-                    MapTile tile = new MapTile(key, rx, rz, loaded);
-                    tiles.put(k, tile);
-                } finally {
-                    loading.remove(k);
+                });
+            } catch (RuntimeException e) {
+                loading.remove(k);
+                if (loaded != null) {
+                    loaded.close();
                 }
-            });
+            }
         });
     }
 
@@ -241,17 +246,27 @@ public class MapLayer {
             if (t.diskDirty) {
                 t.diskDirty = false;
                 NativeImage copy = t.snapshot();
-                newestTile = pack(t.rx, t.rz);
+                if (copy == null) {
+                    continue;
+                }
+                long k = pack(t.rx, t.rz);
+                newestTile = k;
                 Path file = dir.resolve(t.rx + "_" + t.rz + ".png");
-                onDisk.add(pack(t.rx, t.rz));
                 Storage.IO.execute(() -> {
+                    Path tmp = file.resolveSibling(file.getFileName() + "." + System.nanoTime() + ".tmp");
                     try {
                         Files.createDirectories(dir);
-                        copy.writeToFile(file);
+                        copy.writeToFile(tmp);
+                        Storage.safeMove(tmp, file);
+                        onDisk.add(k);
                     } catch (IOException e) {
                         Storage.LOG.warn("Failed to save map tile {}", file, e);
                     } finally {
                         copy.close();
+                        try {
+                            Files.deleteIfExists(tmp);
+                        } catch (IOException ignored) {
+                        }
                     }
                 });
             }

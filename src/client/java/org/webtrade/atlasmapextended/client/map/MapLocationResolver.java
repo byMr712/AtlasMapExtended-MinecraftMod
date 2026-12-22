@@ -109,29 +109,32 @@ public final class MapLocationResolver {
             return;
         }
         for (Map.Entry<String, JsonElement> entry : root.entrySet()) {
-            JsonElement value = entry.getValue();
-            int x;
-            int z;
-            Source source = Source.LEGACY;
-            if (value.isJsonArray()) {
-                // Old format: [x, z]
-                var array = value.getAsJsonArray();
-                if (array.size() < 2) {
+            try {
+                JsonElement value = entry.getValue();
+                int x;
+                int z;
+                Source source = Source.LEGACY;
+                if (value.isJsonArray()) {
+                    // Old format: [x, z]
+                    var array = value.getAsJsonArray();
+                    if (array.size() < 2) {
+                        continue;
+                    }
+                    x = array.get(0).getAsInt();
+                    z = array.get(1).getAsInt();
+                } else if (value.isJsonObject()) {
+                    JsonObject object = value.getAsJsonObject();
+                    x = object.has("x") ? object.get("x").getAsInt() : 0;
+                    z = object.has("z") ? object.get("z").getAsInt() : 0;
+                    if (object.has("source")) {
+                        source = Source.from(object.get("source").getAsString());
+                    }
+                } else {
                     continue;
                 }
-                x = array.get(0).getAsInt();
-                z = array.get(1).getAsInt();
-            } else if (value.isJsonObject()) {
-                JsonObject object = value.getAsJsonObject();
-                x = object.has("x") ? object.get("x").getAsInt() : 0;
-                z = object.has("z") ? object.get("z").getAsInt() : 0;
-                if (object.has("source")) {
-                    source = Source.from(object.get("source").getAsString());
-                }
-            } else {
-                continue;
+                KNOWN_CENTERS.put(entry.getKey(), new CenterEntry(x, z, source));
+            } catch (Exception ignored) {
             }
-            KNOWN_CENTERS.put(entry.getKey(), new CenterEntry(x, z, source));
         }
     }
 
@@ -172,24 +175,29 @@ public final class MapLocationResolver {
         }
 
         LocalPlayer player = Minecraft.getInstance().player;
-        int scaleFactor = 1 << data.scale;
+        int clampedScale = Math.max(0, Math.min(4, data.scale));
+        int scaleFactor = 1 << clampedScale;
         if (player != null && data.dimension.equals(player.level().dimension())) {
             // 2. A player marker is a precise estimate and may replace a
-            //    cached frame/held guess.
+            //    cached frame/held guess. Only trust it when unambiguous.
+            MapDecoration singlePlayer = null;
+            int playerCount = 0;
             for (MapDecoration decoration : data.getDecorations()) {
                 if (decoration.type().equals(MapDecorationTypes.PLAYER)) {
-                    if (decoration.x() > -63 && decoration.x() < 63
-                            && decoration.y() > -63 && decoration.y() < 63) {
-                        double approxX = player.getX() - (decoration.x() / 2.0) * scaleFactor;
-                        double approxZ = player.getZ() - (decoration.y() / 2.0) * scaleFactor;
-                        int cx = align(approxX, data.scale);
-                        int cz = align(approxZ, data.scale);
-                        if (cached == null || Source.DECORATION.precision() > cached.source.precision()) {
-                            apply(data, mapKey, cx, cz, cached, Source.DECORATION);
-                            return;
-                        }
-                        break;
-                    }
+                    playerCount++;
+                    singlePlayer = decoration;
+                }
+            }
+            if (playerCount == 1 && singlePlayer != null
+                    && singlePlayer.x() >= -126 && singlePlayer.x() <= 126
+                    && singlePlayer.y() >= -126 && singlePlayer.y() <= 126) {
+                double approxX = player.getX() - (singlePlayer.x() / 2.0) * scaleFactor;
+                double approxZ = player.getZ() - (singlePlayer.y() / 2.0) * scaleFactor;
+                int cx = align(approxX, (byte) clampedScale);
+                int cz = align(approxZ, (byte) clampedScale);
+                if (cached == null || Source.DECORATION.precision() > cached.source.precision()) {
+                    apply(data, mapKey, cx, cz, cached, Source.DECORATION);
+                    return;
                 }
             }
 

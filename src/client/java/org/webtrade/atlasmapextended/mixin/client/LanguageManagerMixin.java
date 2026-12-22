@@ -27,7 +27,7 @@ public class LanguageManagerMixin {
         HeldMapTextures.clear();
         Language current = Language.getInstance();
         String selected = ((LanguageManager) (Object) this).getSelected();
-        Map<String, String> extra = T.clientTranslations(List.of(selected));
+        Map<String, String> extra = T.clientTranslations(selected == null ? List.of() : List.of(selected));
         if (current instanceof ModLanguage mod) {
             mod.setExtra(extra);
         } else {

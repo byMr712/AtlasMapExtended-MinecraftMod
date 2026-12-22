@@ -38,10 +38,29 @@ public final class HeldMapTextures {
 
     private static final Map<String, Entry> ENTRIES = new HashMap<>();
     private static final Map<String, NativeImage> ICONS = new HashMap<>();
-    /** One unrotated full map image shared by all tiles of a mega-map. */
-    private static final Map<String, NativeImage> FULL = new HashMap<>();
+    /** One unrotated full map image shared by all tiles of a mega-map (LRU-capped to avoid native leaks). */
+    private static final int MAX_FULL_CACHE = 32;
+    private static final Map<String, NativeImage> FULL = new java.util.LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, NativeImage> eldest) {
+            if (size() > MAX_FULL_CACHE) {
+                eldest.getValue().close();
+                return true;
+            }
+            return false;
+        }
+    };
     /** The same full image pre-rotated once per orientation. */
-    private static final Map<String, NativeImage> FULL_ROTATED = new HashMap<>();
+    private static final Map<String, NativeImage> FULL_ROTATED = new java.util.LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, NativeImage> eldest) {
+            if (size() > MAX_FULL_CACHE * 2) {
+                eldest.getValue().close();
+                return true;
+            }
+            return false;
+        }
+    };
     private static final Map<Integer, ArtState> MAP_ART_CACHE = new HashMap<>();
 
     private HeldMapTextures() {
@@ -169,7 +188,7 @@ public final class HeldMapTextures {
             paintFull(image, colors, overlay, data, textureMask, border, data.centerX, data.centerZ);
             return;
         }
-        String fullKey = data.centerX + ":" + data.centerZ + ":" + data.scale + ":"
+        String fullKey = data.dimension.location() + ":" + data.centerX + ":" + data.centerZ + ":" + data.scale + ":"
                 + colorsHash + ":" + (overlay == null ? 0 : System.identityHashCode(overlay));
         NativeImage full = FULL.get(fullKey);
         if (full == null) {
@@ -191,7 +210,7 @@ public final class HeldMapTextures {
                     for (int x = 0; x < SIZE; x++) {
                         int sx = FramedMapConnections.unrotateDisplayX(x, y, rotation);
                         int sz = FramedMapConnections.unrotateDisplayZ(x, y, rotation);
-                        source.setPixelABGR(x, y, full.getPixel(sx, sz));
+                        source.setPixel(x, y, full.getPixel(sx, sz));
                     }
                 }
                 FULL_ROTATED.put(rotatedKey, source);
@@ -215,7 +234,8 @@ public final class HeldMapTextures {
         // water-depth palette used by the minimap and the world map.
         MapSession session = MapManager.live();
         MapLayer layer = session == null ? null : session.layer(data.dimension.location().toString());
-        int scaleFactor = 1 << data.scale;
+        int clampedScale = Math.max(0, Math.min(4, data.scale));
+        int scaleFactor = 1 << clampedScale;
         for (int y = 0; y < SIZE; y++) {
             for (int x = 0; x < SIZE; x++) {
                 int wx = centerX + (x - 64) * scaleFactor;
@@ -223,7 +243,7 @@ public final class HeldMapTextures {
                 int packed = 0;
                 int mx = 64 + Math.floorDiv(wx - data.centerX, scaleFactor);
                 int mz = 64 + Math.floorDiv(wz - data.centerZ, scaleFactor);
-                if (mx >= 0 && mz >= 0 && mx < SIZE && mz < SIZE) {
+                if (mx >= 0 && mz >= 0 && mx < SIZE && mz < SIZE && mz * SIZE + mx < colors.length) {
                     packed = colors[mz * SIZE + mx] & 0xFF;
                 }
                 int argb = 0;
@@ -379,19 +399,20 @@ public final class HeldMapTextures {
 
     private static NativeImage icon(String name, boolean tinted) {
         String key = (tinted ? "t:" : "p:") + name;
-        NativeImage cached = ICONS.get(key);
-        if (cached != null) {
-            return cached;
+        if (ICONS.containsKey(key)) {
+            return ICONS.get(key);
         }
-        var id = Paper.id("textures/gui/markers" + (tinted ? "_tint" : "") + "/" + name + ".png");
-        try (InputStream in = Paper.openResource(id)) {
-            if (in == null) {
-                ICONS.put(key, null);
-                return null;
+        try {
+            var id = Paper.id("textures/gui/markers" + (tinted ? "_tint" : "") + "/" + name + ".png");
+            try (InputStream in = Paper.openResource(id)) {
+                if (in == null) {
+                    ICONS.put(key, null);
+                    return null;
+                }
+                NativeImage image = NativeImage.read(in);
+                ICONS.put(key, image);
+                return image;
             }
-            NativeImage image = NativeImage.read(in);
-            ICONS.put(key, image);
-            return image;
         } catch (Exception e) {
             ICONS.put(key, null);
             return null;

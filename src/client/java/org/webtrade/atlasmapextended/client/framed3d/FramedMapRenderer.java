@@ -43,8 +43,10 @@ public final class FramedMapRenderer {
             return;
         }
         if (!ModConfig.get().framedMaps3D) {
-            logOnce("disabled:" + state.mapId.id(), "render map={} skipped: framedMaps3D=false",
-                    state.mapId.id());
+            if (FramedMapDebug.DETAILED) {
+                logOnce("disabled:" + state.mapId.id(), "render map={} skipped: framedMaps3D=false",
+                        state.mapId.id());
+            }
             return;
         }
         Paper.ensureFrom(WHITE, WHITE);
@@ -55,8 +57,10 @@ public final class FramedMapRenderer {
         }
         MapItemSavedData data = level.getMapData(state.mapId);
         if (data == null || data.colors == null) {
-            logOnce("nodata:" + state.mapId.id(), "render map={} skipped: data={} colors={}",
-                    state.mapId.id(), data != null, data != null && data.colors != null);
+            if (FramedMapDebug.DETAILED) {
+                logOnce("nodata:" + state.mapId.id(), "render map={} skipped: data={} colors={}",
+                        state.mapId.id(), data != null, data != null && data.colors != null);
+            }
             return;
         }
 
@@ -71,18 +75,22 @@ public final class FramedMapRenderer {
                 : FramedMapCache.getOrRequest(
                         level, state.mapId, data, textureMask, div, tileCol, tileRow, rotation, step);
         if (mesh == null) {
-            logOnce("nomesh:" + state.mapId.id() + ":" + textureMask + ":" + div + ":" + tileCol + ":" + tileRow + ":" + rotation + ":" + step,
-                    "render map={} mask={} center={},{} tile={}x{} col={} row={} rot={} lod={} scale={} -> mesh not ready",
-                    state.mapId.id(), textureMask, data.centerX, data.centerZ,
-                    div, div, tileCol, tileRow, rotation, step, data.scale);
+            if (FramedMapDebug.DETAILED) {
+                logOnce("nomesh:" + state.mapId.id() + ":" + textureMask + ":" + div + ":" + tileCol + ":" + tileRow + ":" + rotation + ":" + step,
+                        "render map={} mask={} center={},{} tile={}x{} col={} row={} rot={} lod={} scale={} -> mesh not ready",
+                        state.mapId.id(), textureMask, data.centerX, data.centerZ,
+                        div, div, tileCol, tileRow, rotation, step, data.scale);
+            }
             return;
         }
-        logOnce("mesh:" + state.mapId.id() + ":" + textureMask + ":" + div + ":" + tileCol + ":" + tileRow + ":" + rotation
-                        + ":" + step + ":" + System.identityHashCode(mesh),
-                "render map={} mask={} center={},{} tile={}x{} col={} row={} rot={} lod={} scale={} glow={} quads={} lines={} icons={}",
-                state.mapId.id(), textureMask, data.centerX, data.centerZ,
-                div, div, tileCol, tileRow, rotation, step, data.scale,
-                state.isGlowFrame, mesh.quadCount(), mesh.lineCount(), mesh.voxelIcons().size());
+        if (FramedMapDebug.DETAILED) {
+            logOnce("mesh:" + state.mapId.id() + ":" + textureMask + ":" + div + ":" + tileCol + ":" + tileRow + ":" + rotation
+                            + ":" + step + ":" + System.identityHashCode(mesh),
+                    "render map={} mask={} center={},{} tile={}x{} col={} row={} rot={} lod={} scale={} glow={} quads={} lines={} icons={}",
+                    state.mapId.id(), textureMask, data.centerX, data.centerZ,
+                    div, div, tileCol, tileRow, rotation, step, data.scale,
+                    state.isGlowFrame, mesh.quadCount(), mesh.lineCount(), mesh.voxelIcons().size());
+        }
         long gameTime = level.getGameTime();
         float meshBrightness = state.isGlowFrame ? GLOW_MESH_BRIGHTNESS : 1.0f;
         float iconBrightness = state.isGlowFrame ? GLOW_ICON_BRIGHTNESS : 1.0f;
