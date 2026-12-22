@@ -9,7 +9,7 @@ import java.util.Map;
 /** Wraps the vanilla language and adds the mod's translations for vanilla screens such as key bindings. */
 public final class ModLanguage extends Language {
     private final Language delegate;
-    private Map<String, String> extra;
+    private volatile Map<String, String> extra;
 
     public ModLanguage(Language delegate, Map<String, String> extra) {
         this.delegate = delegate;

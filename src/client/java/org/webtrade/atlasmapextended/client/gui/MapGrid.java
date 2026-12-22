@@ -111,7 +111,7 @@ public final class MapGrid {
             int maxZ = (int) Math.floor(maxWZ / step);
             long bw = (long) maxX - minX + 1;
             long bh = (long) maxZ - minZ + 1;
-            if (bw * bh <= MAX_FILL_CELLS) {
+            if (bw > 0 && bh > 0 && bw <= MAX_FILL_CELLS && bh <= MAX_FILL_CELLS && bw * bh <= MAX_FILL_CELLS) {
                 for (int cz = minZ; cz <= maxZ; cz++) {
                     double pz = (cz + 0.5) * step;
                     for (int cx = minX; cx <= maxX; cx++) {

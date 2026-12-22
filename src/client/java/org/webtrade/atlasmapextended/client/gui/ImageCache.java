@@ -70,16 +70,26 @@ public final class ImageCache {
         CompletableFuture.supplyAsync(() -> {
             try (InputStream in = Files.newInputStream(file)) {
                 NativeImage img = NativeImage.read(in);
-                entry.origWidth = img.getWidth();
-                entry.origHeight = img.getHeight();
-                if (thumb && img.getWidth() > THUMB_WIDTH) {
-                    int h = Math.max(1, img.getHeight() * THUMB_WIDTH / img.getWidth());
-                    NativeImage small = new NativeImage(THUMB_WIDTH, h, false);
-                    img.resizeSubRectTo(0, 0, img.getWidth(), img.getHeight(), small);
+                try {
+                    entry.origWidth = img.getWidth();
+                    entry.origHeight = img.getHeight();
+                    if (thumb && img.getWidth() > THUMB_WIDTH) {
+                        int h = (int) Math.max(1L, (long) img.getHeight() * THUMB_WIDTH / img.getWidth());
+                        NativeImage small = new NativeImage(THUMB_WIDTH, h, false);
+                        try {
+                            img.resizeSubRectTo(0, 0, img.getWidth(), img.getHeight(), small);
+                        } catch (Throwable t) {
+                            small.close();
+                            throw t;
+                        }
+                        img.close();
+                        return small;
+                    }
+                    return img;
+                } catch (Throwable t) {
                     img.close();
-                    return small;
+                    throw t;
                 }
-                return img;
             } catch (Exception ex) {
                 Storage.LOG.warn("Failed to load image {}", file, ex);
                 return null;
@@ -96,8 +106,14 @@ public final class ImageCache {
             Identifier id = Identifier.fromNamespaceAndPath("atlasmapextended", "image/" + COUNTER.incrementAndGet());
             entry.width = img.getWidth();
             entry.height = img.getHeight();
-            mc.getTextureManager().register(id, new SmoothTexture("atlasmapextended image", img));
-            entry.id = id;
+            try {
+                mc.getTextureManager().register(id, new SmoothTexture("atlasmapextended image", img));
+                entry.id = id;
+            } catch (Throwable t) {
+                img.close();
+                entry.failed = true;
+                Storage.LOG.warn("Failed to upload image {}", file, t);
+            }
         }, mc);
         return entry;
     }
@@ -144,14 +160,14 @@ public final class ImageCache {
         return CompletableFuture.supplyAsync(() -> {
             try (InputStream in = Files.newInputStream(source)) {
                 NativeImage img = NativeImage.read(in);
-                Files.createDirectories(targetDir);
-                String name = java.util.UUID.randomUUID() + ".png";
                 try {
+                    Files.createDirectories(targetDir);
+                    String name = java.util.UUID.randomUUID() + ".png";
                     img.writeToFile(targetDir.resolve(name));
+                    return name;
                 } finally {
                     img.close();
                 }
-                return name;
             } catch (Exception ex) {
                 Storage.LOG.warn("Failed to import image {}", source, ex);
                 return null;
@@ -178,19 +194,19 @@ public final class ImageCache {
             }
             try (InputStream in = Files.newInputStream(named)) {
                 NativeImage img = NativeImage.read(in);
-                Files.createDirectories(targetDir);
-                String fileName = baseName;
-                Path target = targetDir.resolve(fileName);
-                if (Files.exists(target)) {
-                    fileName = java.util.UUID.randomUUID() + "_" + baseName;
-                    target = targetDir.resolve(fileName);
-                }
                 try {
+                    Files.createDirectories(targetDir);
+                    String fileName = baseName;
+                    Path target = targetDir.resolve(fileName);
+                    if (Files.exists(target)) {
+                        fileName = java.util.UUID.randomUUID() + "_" + baseName;
+                        target = targetDir.resolve(fileName);
+                    }
                     img.writeToFile(target);
+                    return fileName;
                 } finally {
                     img.close();
                 }
-                return fileName;
             } catch (Exception ex) {
                 Storage.LOG.warn("Failed to import death image {}", named, ex);
                 return null;

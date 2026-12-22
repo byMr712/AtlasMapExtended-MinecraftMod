@@ -20,6 +20,7 @@ public final class IconVoxelShapes {
     /** Thin extruded slab; 2 keeps the marker from looking like a thick block. */
     private static final float DEPTH = 2.0f;
     private static final int ALPHA_THRESHOLD = 32;
+    private static final Shape MISSING = new Shape(new float[0], new int[0], 0, DEPTH);
     private static final Map<String, Shape> CACHE = new ConcurrentHashMap<>();
 
     private IconVoxelShapes() {
@@ -58,7 +59,11 @@ public final class IconVoxelShapes {
     public static Shape get(String icon, int tint) {
         String name = icon == null || icon.isBlank() ? "pin" : icon;
         String key = name + "#" + (tint == 0 ? 0 : tint);
-        return CACHE.computeIfAbsent(key, ignored -> build(name, tint));
+        Shape cached = CACHE.computeIfAbsent(key, ignored -> {
+            Shape built = build(name, tint);
+            return built != null ? built : MISSING;
+        });
+        return cached == MISSING ? null : cached;
     }
 
     public static void clear() {
@@ -67,13 +72,15 @@ public final class IconVoxelShapes {
 
     private static Shape build(String icon, int tint) {
         boolean tinted = tint != 0;
-        var id = Paper.id("textures/gui/markers" + (tinted ? "_tint" : "") + "/" + icon + ".png");
         NativeImage image;
-        try (InputStream in = Paper.openResource(id)) {
-            if (in == null) {
-                return null;
+        try {
+            var id = Paper.id("textures/gui/markers" + (tinted ? "_tint" : "") + "/" + icon + ".png");
+            try (InputStream in = Paper.openResource(id)) {
+                if (in == null) {
+                    return null;
+                }
+                image = NativeImage.read(in);
             }
-            image = NativeImage.read(in);
         } catch (Exception e) {
             return null;
         }
