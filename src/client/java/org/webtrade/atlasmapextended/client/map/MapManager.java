@@ -121,7 +121,6 @@ public final class MapManager {
             live.saveRulers();
             live.close();
             live = null;
-            Storage.flushIO();
         }
         liveDim = null;
         insideRegions.clear();
