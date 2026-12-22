@@ -120,6 +120,14 @@ public class MapScreen extends Screen {
     // regions
     private final List<double[]> regionPoints = new ArrayList<>();
     private boolean regionDrawing;
+    private boolean regionSnapGrid;
+    private int regionSnapStep = 16;
+    private boolean drawSnapGrid;
+    private int drawSnapStep = 16;
+    private boolean gridDiagGuide;
+    private double gridDiagX;
+    private double gridDiagZ;
+    private double gridDiagSign = 1.0;
     private RegionShape regionShape = RegionShape.FREEHAND;
     private double regionPressX;
     private double regionPressY;
@@ -572,6 +580,12 @@ public class MapScreen extends Screen {
 
     @Override
     public void removed() {
+        current = null;
+        drawSnapGrid = false;
+        regionDrawing = false;
+        regionSnapGrid = false;
+        regionPoints.clear();
+        gridDiagGuide = false;
         if (suspended) {
             suspended = false;
             return;
@@ -806,7 +820,13 @@ public class MapScreen extends Screen {
         MapLayer layer = session.layer(dim);
         view.drawBackground(g);
         view.drawTiles(g, layer);
-        view.drawGrid(g);
+        boolean ctrl = ctrlHeld();
+        int activeStep = regionDrawing && regionSnapGrid ? regionSnapStep
+                : (current != null && drawSnapGrid ? drawSnapStep : MapGrid.step(view.zoom));
+        view.drawGrid(g, ctrl || (regionDrawing && regionSnapGrid) || (current != null && drawSnapGrid), activeStep);
+        if ((ctrl || drawSnapGrid) && gridDiagGuide && current != null) {
+            view.drawDiagonalGuide(g, gridDiagX, gridDiagZ, gridDiagSign);
+        }
         view.drawRegions(g, font, regionsForDisplay(), dim, false, regionMode ? selectedRegionId : null);
         if (regionDrawing) {
             Region preview = previewRegion();
@@ -2769,6 +2789,7 @@ public class MapScreen extends Screen {
         tool = t;
         if (t != Tool.REGION) {
             regionDrawing = false;
+            regionSnapGrid = false;
             regionPoints.clear();
             redrawTarget = null;
         }
@@ -2776,6 +2797,8 @@ public class MapScreen extends Screen {
             listOpen = false;
         }
         current = null;
+        drawSnapGrid = false;
+        gridDiagGuide = false;
         if (t != Tool.RULER) {
             ruler.clear();
         }
@@ -3328,11 +3351,13 @@ public class MapScreen extends Screen {
         if (tool == Tool.REGION
                 && button == InputConstants.MOUSE_BUTTON_LEFT && mouseOverMap(mx, my)) {
             regionDrawing = true;
+            regionSnapGrid = ctrlHeld();
+            regionSnapStep = MapGrid.step(view.zoom);
             regionPoints.clear();
             regionPressX = mx;
             regionPressY = my;
-            regionStartWX = view.wx(mx);
-            regionStartWZ = view.wz(my);
+            regionStartWX = regionSnapGrid ? MapGrid.snap(view.wx(mx), regionSnapStep) : view.wx(mx);
+            regionStartWZ = regionSnapGrid ? MapGrid.snap(view.wz(my), regionSnapStep) : view.wz(my);
             regionCurrentWX = regionStartWX;
             regionCurrentWZ = regionStartWZ;
             if (regionShape == RegionShape.FREEHAND) {
@@ -3358,8 +3383,15 @@ public class MapScreen extends Screen {
         pressCZ = view.cz;
         dragging = false;
         if (tool == Tool.DRAW && button == InputConstants.MOUSE_BUTTON_LEFT) {
+            gridDiagGuide = false;
+            drawSnapGrid = ctrlHeld();
+            drawSnapStep = MapGrid.step(view.zoom);
             double wx = view.wx(mx);
             double wz = view.wz(my);
+            if (drawSnapGrid) {
+                wx = MapGrid.snap(wx, drawSnapStep);
+                wz = MapGrid.snap(wz, drawSnapStep);
+            }
             int c = COLORS[colorIdx];
             int w = WIDTHS[widthIdx];
             switch (drawTool) {
@@ -3387,8 +3419,16 @@ public class MapScreen extends Screen {
             return true;
         }
         if (regionDrawing) {
-            regionCurrentWX = view.wx(e.x());
-            regionCurrentWZ = view.wz(e.y());
+            if (!regionSnapGrid && ctrlHeld()) {
+                regionSnapGrid = true;
+                regionSnapStep = MapGrid.step(view.zoom);
+                if (regionShape != RegionShape.FREEHAND) {
+                    regionStartWX = MapGrid.snap(regionStartWX, regionSnapStep);
+                    regionStartWZ = MapGrid.snap(regionStartWZ, regionSnapStep);
+                }
+            }
+            regionCurrentWX = regionSnapGrid ? MapGrid.snap(view.wx(e.x()), regionSnapStep) : view.wx(e.x());
+            regionCurrentWZ = regionSnapGrid ? MapGrid.snap(view.wz(e.y()), regionSnapStep) : view.wz(e.y());
             if (regionShape == RegionShape.FREEHAND) {
                 addRegionPoint(e.x(), e.y());
             }
@@ -3410,19 +3450,7 @@ public class MapScreen extends Screen {
             if (drawTool == DrawTool.ERASER) {
                 eraseAt(mx, my);
             } else if (current != null) {
-                double wx = view.wx(mx);
-                double wz = view.wz(my);
-                if (drawTool == DrawTool.PEN) {
-                    double[] p = current.pts;
-                    double lx = view.sx(p[p.length - 2]);
-                    double ly = view.sy(p[p.length - 1]);
-                    if (Math.hypot(mx - lx, my - ly) >= 2) {
-                        current.addPoint(wx, wz);
-                    }
-                } else {
-                    current.pts[2] = wx;
-                    current.pts[3] = wz;
-                }
+                updateDrawPoint(mx, my);
             }
             return true;
         }
@@ -3445,6 +3473,7 @@ public class MapScreen extends Screen {
         if (regionDrawing) {
             regionDrawing = false;
             finishRegion(e.x(), e.y());
+            regionSnapGrid = false;
             return true;
         }
         if (markerDrag) {
@@ -3474,6 +3503,8 @@ public class MapScreen extends Screen {
                 }
                 erased = null;
             } else if (current != null) {
+                gridDiagGuide = false;
+                drawSnapGrid = false;
                 Stroke s = current;
                 current = null;
                 boolean valid = s.type.equals(Stroke.PEN) || Math.hypot(view.sx(s.pts[2]) - view.sx(s.pts[0]), view.sy(s.pts[3]) - view.sy(s.pts[1])) > 2;
@@ -3534,13 +3565,17 @@ public class MapScreen extends Screen {
             if (Math.hypot(last[0] - first[0], last[1] - first[1]) < 2.5) {
                 points.remove(points.size() - 1);
             }
-            pts = points.size() >= 3 ? flatten(points) : new double[0];
+            if (regionSnapGrid) {
+                pts = MapGrid.rasterizeRegion(flatten(points), regionSnapStep);
+            } else {
+                pts = points.size() >= 3 ? flatten(points) : new double[0];
+            }
         } else {
-            regionCurrentWX = view.wx(mx);
-            regionCurrentWZ = view.wz(my);
+            regionCurrentWX = regionSnapGrid ? MapGrid.snap(view.wx(mx), regionSnapStep) : view.wx(mx);
+            regionCurrentWZ = regionSnapGrid ? MapGrid.snap(view.wz(my), regionSnapStep) : view.wz(my);
             pts = shapePoints();
         }
-        if (regionShape == RegionShape.FREEHAND && Region.selfIntersects(pts)) {
+        if (!regionSnapGrid && regionShape == RegionShape.FREEHAND && Region.selfIntersects(pts)) {
             pts = Region.convexHull(pts);
         }
         regionPoints.clear();
@@ -3575,6 +3610,12 @@ public class MapScreen extends Screen {
             double x2 = Math.max(regionStartWX, regionCurrentWX);
             double z1 = Math.min(regionStartWZ, regionCurrentWZ);
             double z2 = Math.max(regionStartWZ, regionCurrentWZ);
+            if (regionSnapGrid) {
+                x1 = MapGrid.snap(x1, regionSnapStep);
+                x2 = MapGrid.snap(x2, regionSnapStep);
+                z1 = MapGrid.snap(z1, regionSnapStep);
+                z2 = MapGrid.snap(z2, regionSnapStep);
+            }
             if (x2 - x1 < 1 || z2 - z1 < 1) {
                 return new double[0];
             }
@@ -3592,9 +3633,76 @@ public class MapScreen extends Screen {
                 p[i * 2] = regionStartWX + Math.cos(a) * radius;
                 p[i * 2 + 1] = regionStartWZ + Math.sin(a) * radius;
             }
-            return p;
+            return regionSnapGrid ? MapGrid.rasterizeRegion(p, regionSnapStep) : p;
         }
-        return flatten(regionPoints);
+        double[] raw = flatten(regionPoints);
+        return regionSnapGrid ? MapGrid.rasterizeRegion(raw, regionSnapStep) : raw;
+    }
+
+    private void updateDrawPoint(double mx, double my) {
+        if (current == null) {
+            return;
+        }
+        double wx = view.wx(mx);
+        double wz = view.wz(my);
+        if (!drawSnapGrid && ctrlHeld()) {
+            drawSnapGrid = true;
+            drawSnapStep = MapGrid.step(view.zoom);
+        }
+        boolean snap = drawSnapGrid;
+        if (drawTool == DrawTool.PEN) {
+            gridDiagGuide = false;
+            double[] p = current.pts;
+            if (snap) {
+                double tx = MapGrid.snap(wx, drawSnapStep);
+                double tz = MapGrid.snap(wz, drawSnapStep);
+                double lx = p[p.length - 2];
+                double lz = p[p.length - 1];
+                if (tx != lx || tz != lz) {
+                    if (tx != lx && tz != lz) {
+                        // Insert an orthogonal corner so pen strokes strictly follow grid edges.
+                        if (Math.abs(wx - lx) >= Math.abs(wz - lz)) {
+                            current.addPoint(tx, lz);
+                        } else {
+                            current.addPoint(lx, tz);
+                        }
+                    }
+                    current.addPoint(tx, tz);
+                }
+            } else {
+                double lx = view.sx(p[p.length - 2]);
+                double ly = view.sy(p[p.length - 1]);
+                if (Math.hypot(mx - lx, my - ly) >= 2) {
+                    current.addPoint(wx, wz);
+                }
+            }
+        } else if (snap && (drawTool == DrawTool.LINE || drawTool == DrawTool.ARROW)) {
+            MapGrid.LineSnap line = MapGrid.snapLine(current.pts[0], current.pts[1], wx, wz, drawSnapStep);
+            current.pts[2] = line.x();
+            current.pts[3] = line.z();
+            if (line.diagonal()) {
+                gridDiagGuide = true;
+                gridDiagX = current.pts[0];
+                gridDiagZ = current.pts[1];
+                gridDiagSign = (line.x() - gridDiagX) * (line.z() - gridDiagZ) >= 0 ? 1.0 : -1.0;
+            } else {
+                gridDiagGuide = false;
+            }
+        } else if (snap) {
+            gridDiagGuide = false;
+            current.pts[2] = MapGrid.snap(wx, drawSnapStep);
+            current.pts[3] = MapGrid.snap(wz, drawSnapStep);
+        } else {
+            gridDiagGuide = false;
+            current.pts[2] = wx;
+            current.pts[3] = wz;
+        }
+    }
+
+    private boolean ctrlHeld() {
+        var window = Minecraft.getInstance().getWindow();
+        return InputConstants.isKeyDown(window, InputConstants.KEY_LCONTROL)
+                || InputConstants.isKeyDown(window, InputConstants.KEY_RCONTROL);
     }
 
     private Region previewRegion() {
@@ -4085,6 +4193,16 @@ public class MapScreen extends Screen {
         }
         if (mouseOverMap(mx, my)) {
             zoomBy((float) Math.pow(1.2, sy), mx, my);
+            // Keep an in-progress drawing or region glued to the cursor across zooms.
+            if (regionDrawing) {
+                regionCurrentWX = regionSnapGrid ? MapGrid.snap(view.wx(mx), regionSnapStep) : view.wx(mx);
+                regionCurrentWZ = regionSnapGrid ? MapGrid.snap(view.wz(my), regionSnapStep) : view.wz(my);
+                if (regionShape == RegionShape.FREEHAND) {
+                    addRegionPoint(mx, my);
+                }
+            } else if (current != null) {
+                updateDrawPoint(mx, my);
+            }
         }
         return true;
     }
