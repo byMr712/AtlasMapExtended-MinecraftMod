@@ -75,16 +75,31 @@ public final class Paper {
      * own (that is Fabric API's resource-loader), so the mod stays dependency-free by registering
      * its PNGs with the texture manager itself.
      */
+    /**
+     * Opens an asset from active resource packs first, falling back to the mod jar.
+     * Keeps the mod dependency-free (no Fabric API resource-loader required).
+     */
+    public static java.io.InputStream openResource(Identifier id) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc != null && mc.getResourceManager() != null) {
+            java.util.Optional<net.minecraft.server.packs.resources.Resource> res = mc.getResourceManager().getResource(id);
+            if (res.isPresent()) {
+                try {
+                    return res.get().open();
+                } catch (java.io.IOException e) {
+                    LOG.warn("Failed to open resource pack texture {}", id, e);
+                }
+            }
+        }
+        return Paper.class.getResourceAsStream("/assets/" + id.getNamespace() + "/" + id.getPath());
+    }
+
     public static void ensure(Identifier texture) {
-        ensure(texture, "/assets/" + texture.getNamespace() + "/" + texture.getPath());
+        ensureFrom(texture, texture);
     }
 
     /** Loads the image of {@code source} but registers it under {@code texture}. */
     public static void ensureFrom(Identifier texture, Identifier source) {
-        ensure(texture, "/assets/" + source.getNamespace() + "/" + source.getPath());
-    }
-
-    private static void ensure(Identifier texture, String path) {
         net.minecraft.client.renderer.texture.TextureManager manager = Minecraft.getInstance().getTextureManager();
         net.minecraft.client.renderer.texture.DynamicTexture loaded = LOADED.get(texture);
         if (loaded != null && manager.getTexture(texture) == loaded) {
@@ -93,10 +108,10 @@ public final class Paper {
         if (MISSING.contains(texture)) {
             return;
         }
-        try (java.io.InputStream in = Paper.class.getResourceAsStream(path)) {
+        try (java.io.InputStream in = openResource(source)) {
             if (in == null) {
                 MISSING.add(texture);
-                LOG.warn("Missing texture {}", path);
+                LOG.warn("Missing texture {}", source);
                 return;
             }
             net.minecraft.client.renderer.texture.DynamicTexture created =
@@ -105,8 +120,18 @@ public final class Paper {
             LOADED.put(texture, created);
         } catch (java.io.IOException e) {
             MISSING.add(texture);
-            LOG.warn("Failed to load texture {}", path, e);
+            LOG.warn("Failed to load texture {}", source, e);
         }
+    }
+
+    /** Clears cached textures so resource pack reloads pick up overrides. */
+    public static void clearCache() {
+        net.minecraft.client.renderer.texture.TextureManager manager = Minecraft.getInstance().getTextureManager();
+        for (Identifier id : LOADED.keySet()) {
+            manager.release(id);
+        }
+        LOADED.clear();
+        MISSING.clear();
     }
 
     /** Frees a texture registered by this mod, so it can be loaded again later. */
