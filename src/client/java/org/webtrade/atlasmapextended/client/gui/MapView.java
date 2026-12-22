@@ -133,7 +133,7 @@ public class MapView {
      * snapping grid when {@code ctrlHeld} is true.
      */
     public void drawGrid(GuiGraphicsExtractor g, boolean ctrlHeld, int step) {
-        if (!ctrlHeld && zoom < 3f) {
+        if (!ctrlHeld) {
             return;
         }
         int s = Math.max(1, step);
