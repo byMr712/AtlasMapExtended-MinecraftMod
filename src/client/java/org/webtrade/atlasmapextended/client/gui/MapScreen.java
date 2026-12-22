@@ -3607,7 +3607,7 @@ public class MapScreen extends Screen {
                 p[i * 2] = regionStartWX + Math.cos(a) * radius;
                 p[i * 2 + 1] = regionStartWZ + Math.sin(a) * radius;
             }
-            return regionSnapGrid ? MapGrid.rasterizeRegion(p, regionSnapStep) : p;
+            return regionSnapGrid ? MapGrid.rasterizeRegion(p, regionSnapStep, true) : p;
         }
         double[] raw = flatten(regionPoints);
         return regionSnapGrid ? MapGrid.rasterizeRegion(raw, regionSnapStep) : raw;
