@@ -1,8 +1,6 @@
 package org.webtrade.atlasmapextended.client.gui;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -17,7 +15,7 @@ public final class MapGrid {
     private static final float MIN_CELL_PX = 28f;
     private static final int MIN_STEP = 1;
     private static final int MAX_STEP = 65536;
-    private static final int MAX_FLOOD_CELLS = 16384;
+    private static final int MAX_FILL_CELLS = 16384;
 
     private MapGrid() {
     }
@@ -71,81 +69,52 @@ public final class MapGrid {
     /**
      * Converts a freehand or arbitrary world-space polygon into an orthogonal
      * staircase polygon strictly following square grid edges of size {@code step}.
+     * Selects cells whose center falls inside the polygon, never adding forced
+     * adjacent neighbors across grazed corners.
      */
     public static double[] rasterizeRegion(double[] rawPts, int step) {
         if (rawPts == null || rawPts.length < 4 || step <= 0) {
             return new double[0];
         }
         int n = rawPts.length / 2;
-        Set<Long> cells = new HashSet<>();
-        int minX = Integer.MAX_VALUE;
-        int maxX = Integer.MIN_VALUE;
-        int minZ = Integer.MAX_VALUE;
-        int maxZ = Integer.MIN_VALUE;
-
+        double minWX = Double.POSITIVE_INFINITY;
+        double maxWX = Double.NEGATIVE_INFINITY;
+        double minWZ = Double.POSITIVE_INFINITY;
+        double maxWZ = Double.NEGATIVE_INFINITY;
         for (int i = 0; i < n; i++) {
-            int j = (i + 1) % n;
-            int x0 = (int) Math.floor(rawPts[i * 2] / step);
-            int z0 = (int) Math.floor(rawPts[i * 2 + 1] / step);
-            int x1 = (int) Math.floor(rawPts[j * 2] / step);
-            int z1 = (int) Math.floor(rawPts[j * 2 + 1] / step);
-            minX = Math.min(minX, Math.min(x0, x1));
-            maxX = Math.max(maxX, Math.max(x0, x1));
-            minZ = Math.min(minZ, Math.min(z0, z1));
-            maxZ = Math.max(maxZ, Math.max(z0, z1));
-            traceCells(x0, z0, x1, z1, cells);
+            double wx = rawPts[i * 2];
+            double wz = rawPts[i * 2 + 1];
+            if (wx < minWX) minWX = wx;
+            if (wx > maxWX) maxWX = wx;
+            if (wz < minWZ) minWZ = wz;
+            if (wz > maxWZ) maxWZ = wz;
         }
+        int minX = (int) Math.floor(minWX / step);
+        int maxX = (int) Math.floor(maxWX / step);
+        int minZ = (int) Math.floor(minWZ / step);
+        int maxZ = (int) Math.floor(maxWZ / step);
 
-        if (cells.isEmpty()) {
-            return new double[0];
-        }
-
-        // Flood-fill outside the padded bounding box so interior cells of a closed loop are filled.
-        int padMinX = minX - 1;
-        int padMaxX = maxX + 1;
-        int padMinZ = minZ - 1;
-        int padMaxZ = maxZ + 1;
-        int bw = padMaxX - padMinX + 1;
-        int bh = padMaxZ - padMinZ + 1;
-
-        Set<Long> filled;
-        if ((long) bw * bh <= MAX_FLOOD_CELLS) {
-            boolean[] outside = new boolean[bw * bh];
-            Deque<Integer> q = new ArrayDeque<>();
-            outside[0] = true;
-            q.add(0);
-            int[] dx = {1, -1, 0, 0};
-            int[] dz = {0, 0, 1, -1};
-            while (!q.isEmpty()) {
-                int idx = q.poll();
-                int lx = idx % bw;
-                int lz = idx / bw;
-                for (int d = 0; d < 4; d++) {
-                    int nx = lx + dx[d];
-                    int nz = lz + dz[d];
-                    if (nx < 0 || nx >= bw || nz < 0 || nz >= bh) {
-                        continue;
-                    }
-                    int nIdx = nz * bw + nx;
-                    if (outside[nIdx]) {
-                        continue;
-                    }
-                    if (!cells.contains(key(padMinX + nx, padMinZ + nz))) {
-                        outside[nIdx] = true;
-                        q.add(nIdx);
+        Set<Long> filled = new HashSet<>();
+        long bw = (long) maxX - minX + 1;
+        long bh = (long) maxZ - minZ + 1;
+        if (n >= 3 && bw * bh <= MAX_FILL_CELLS) {
+            for (int cz = minZ; cz <= maxZ; cz++) {
+                double pz = (cz + 0.5) * step;
+                for (int cx = minX; cx <= maxX; cx++) {
+                    double px = (cx + 0.5) * step;
+                    if (pointInPolygon(px, pz, rawPts, n)) {
+                        filled.add(key(cx, cz));
                     }
                 }
             }
-            filled = new HashSet<>(cells);
-            for (int lz = 1; lz < bh - 1; lz++) {
-                for (int lx = 1; lx < bw - 1; lx++) {
-                    if (!outside[lz * bw + lx]) {
-                        filled.add(key(padMinX + lx, padMinZ + lz));
-                    }
-                }
+        }
+        // Thin/open strokes that enclose no cell center fall back to directly touched cells only.
+        if (filled.isEmpty()) {
+            for (int i = 0; i < n; i++) {
+                int cx = (int) Math.floor(rawPts[i * 2] / step);
+                int cz = (int) Math.floor(rawPts[i * 2 + 1] / step);
+                filled.add(key(cx, cz));
             }
-        } else {
-            filled = cells;
         }
 
         // Build directed boundary edges (clockwise around filled cells).
@@ -220,6 +189,20 @@ public final class MapGrid {
         return out;
     }
 
+    private static boolean pointInPolygon(double px, double pz, double[] pts, int n) {
+        boolean inside = false;
+        for (int i = 0, j = n - 1; i < n; j = i++) {
+            double xi = pts[i * 2];
+            double zi = pts[i * 2 + 1];
+            double xj = pts[j * 2];
+            double zj = pts[j * 2 + 1];
+            if ((zi > pz) != (zj > pz) && px < (xj - xi) * (pz - zi) / (zj - zi) + xi) {
+                inside = !inside;
+            }
+        }
+        return inside;
+    }
+
     private static long pickNext(long curr, long prev, List<Long> nexts) {
         if (nexts.size() == 1 || prev == Long.MIN_VALUE) {
             return nexts.get(0);
@@ -244,35 +227,6 @@ public final class MapGrid {
 
     private static void addEdge(Map<Long, List<Long>> map, long from, long to) {
         map.computeIfAbsent(from, k -> new ArrayList<>(2)).add(to);
-    }
-
-    private static void traceCells(int x0, int z0, int x1, int z1, Set<Long> out) {
-        int dx = Math.abs(x1 - x0);
-        int dz = Math.abs(z1 - z0);
-        int sx = x0 < x1 ? 1 : -1;
-        int sz = z0 < z1 ? 1 : -1;
-        int err = dx - dz;
-        int cx = x0;
-        int cz = z0;
-        while (true) {
-            out.add(key(cx, cz));
-            if (cx == x1 && cz == z1) {
-                break;
-            }
-            int e2 = 2 * err;
-            if (e2 > -dz && e2 < dx) {
-                // Step cardinally through a shared neighbor so diagonal strokes stay 4-connected.
-                out.add(key(cx + sx, cz));
-            }
-            if (e2 > -dz) {
-                err -= dz;
-                cx += sx;
-            }
-            if (e2 < dx) {
-                err += dx;
-                cz += sz;
-            }
-        }
     }
 
     private static long key(int x, int z) {
