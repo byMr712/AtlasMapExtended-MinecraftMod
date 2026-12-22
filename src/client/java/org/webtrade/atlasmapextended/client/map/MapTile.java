@@ -15,8 +15,8 @@ public class MapTile {
     public final ResourceLocation id;
     private final DynamicTexture texture;
     boolean textureDirty;
-    boolean diskDirty;
-    long lastUsed = System.currentTimeMillis();
+    volatile boolean diskDirty;
+    volatile long lastUsed = System.currentTimeMillis();
 
     MapTile(String key, int rx, int rz, NativeImage image) {
         this.rx = rx;
@@ -26,7 +26,7 @@ public class MapTile {
         Minecraft.getInstance().getTextureManager().register(id, texture);
     }
 
-    public void setPixel(int x, int z, int argb) {
+    public synchronized void setPixel(int x, int z, int argb) {
         NativeImage img = texture.getPixels();
         int abgr = swap(argb);
         if (img != null && img.getPixelRGBA(x, z) != abgr) {
@@ -36,7 +36,7 @@ public class MapTile {
         }
     }
 
-    public int getPixel(int x, int z) {
+    public synchronized int getPixel(int x, int z) {
         NativeImage img = texture.getPixels();
         return img == null ? 0 : swap(img.getPixelRGBA(x, z));
     }
@@ -50,7 +50,7 @@ public class MapTile {
         lastUsed = System.currentTimeMillis();
     }
 
-    void upload() {
+    synchronized void upload() {
         if (textureDirty) {
             texture.upload();
             textureDirty = false;
@@ -58,13 +58,17 @@ public class MapTile {
     }
 
     /** Copies the pixels so that they can be written to disk off-thread. */
-    NativeImage snapshot() {
+    synchronized NativeImage snapshot() {
+        NativeImage src = texture.getPixels();
+        if (src == null) {
+            return null;
+        }
         NativeImage copy = new NativeImage(SIZE, SIZE, false);
-        copy.copyFrom(texture.getPixels());
+        copy.copyFrom(src);
         return copy;
     }
 
-    void release() {
+    synchronized void release() {
         Minecraft.getInstance().getTextureManager().release(id);
     }
 }

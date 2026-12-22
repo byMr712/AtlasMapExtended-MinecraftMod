@@ -76,7 +76,7 @@ public class SettingsScreen extends Screen {
         int colW = twoCols ? (pw - 30) / 2 : pw - 20;
         int designH = 12 + 16 + 4 + 16 + 6
                 + font.split(T.tr("settings.death_markers_note"), colW).size() * 10 + 4 + 4 + 2 * ROW;
-        int optionsH = 12 + 4 * ROW + 4 + 12 + 3 * ROW + 24;
+        int optionsH = 12 + 5 * ROW + 4 + 12 + 3 * ROW + 24;
         int contentH = twoCols ? Math.max(designH, optionsH) : designH + 8 + optionsH;
         int ph = Math.min(height - 16, contentH + 54);
         int py = (height - ph) / 2;
@@ -195,7 +195,7 @@ public class SettingsScreen extends Screen {
         y = option(g, mx, my, x, y, w, top, bottom,
                 T.tr("settings.death_markers", deathLabel(pendingDeathMarkers)),
                 () -> pendingDeathMarkers = (pendingDeathMarkers + 1) % 5);
-        if (Paper.inside(mx, my, x, deathY, w, 16) && my >= top && my < bottom) {
+        if (!themePopup && confirmAction == null && Paper.inside(mx, my, x, deathY, w, 16) && my >= top && my < bottom) {
             tooltip = T.tr("settings.death_markers_tip");
         }
         for (FormattedCharSequence l : font.split(T.tr("settings.death_markers_note"), w)) {
@@ -208,7 +208,7 @@ public class SettingsScreen extends Screen {
                 T.tr("settings.custom_map_style", onOff(cfg.customMapStyle)),
                 () -> toggleExperimental(cfg.customMapStyle, "settings.custom_map_style_warning",
                         () -> cfg.customMapStyle = !cfg.customMapStyle));
-        if (Paper.inside(mx, my, x, styleY, w, 16) && my >= top && my < bottom) {
+        if (!themePopup && confirmAction == null && Paper.inside(mx, my, x, styleY, w, 16) && my >= top && my < bottom) {
             tooltip = T.tr("settings.custom_map_style_tip");
         }
         int framedY = y;
@@ -216,7 +216,7 @@ public class SettingsScreen extends Screen {
                 T.tr("settings.framed_maps_3d", onOff(cfg.framedMaps3D)),
                 () -> toggleExperimental(cfg.framedMaps3D, "settings.framed_maps_3d_warning",
                         () -> cfg.framedMaps3D = !cfg.framedMaps3D));
-        if (Paper.inside(mx, my, x, framedY, w, 16) && my >= top && my < bottom) {
+        if (!themePopup && confirmAction == null && Paper.inside(mx, my, x, framedY, w, 16) && my >= top && my < bottom) {
             tooltip = T.tr("settings.framed_maps_3d_tip");
         }
     }
@@ -357,6 +357,8 @@ public class SettingsScreen extends Screen {
         y = optionPair(g, mx, my, x, y, w, top, bottom,
                 T.tr("settings.coords", onOff(cfg.minimapCoords)), () -> cfg.minimapCoords = !cfg.minimapCoords,
                 T.tr("settings.mm_markers", onOff(cfg.minimapMarkers)), () -> cfg.minimapMarkers = !cfg.minimapMarkers);
+        y = option(g, mx, my, x, y, w, top, bottom,
+                T.tr("settings.mm_rulers", onOff(cfg.minimapRulers)), () -> cfg.minimapRulers = !cfg.minimapRulers);
         y += 4;
         section(g, T.s("settings.markers_section"), x, y, w);
         y += 12;

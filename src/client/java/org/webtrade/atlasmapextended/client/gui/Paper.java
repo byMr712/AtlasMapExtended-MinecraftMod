@@ -114,6 +114,10 @@ public final class Paper {
                 LOG.warn("Missing texture {}", source);
                 return;
             }
+            if (loaded != null) {
+                LOADED.remove(texture);
+                manager.release(texture);
+            }
             net.minecraft.client.renderer.texture.DynamicTexture created =
                     new net.minecraft.client.renderer.texture.DynamicTexture(com.mojang.blaze3d.platform.NativeImage.read(in));
             manager.register(texture, created);

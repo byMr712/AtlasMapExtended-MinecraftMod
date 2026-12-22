@@ -22,6 +22,7 @@ public class WorldsScreen extends Screen {
     }
 
     private final Screen parent;
+    private final SimpleDateFormat df = new SimpleDateFormat("dd.MM.yyyy HH:mm");
     private final List<Hit> hits = new ArrayList<>();
     private List<WorldMeta> servers = new ArrayList<>();
     private List<WorldMeta> locals = new ArrayList<>();
@@ -162,7 +163,6 @@ public class WorldsScreen extends Screen {
             }
             return new int[]{x, y, w, h};
         }
-        SimpleDateFormat df = new SimpleDateFormat("dd.MM.yyyy HH:mm");
         g.enableScissor(x + 3, top, x + w - 3, bottom);
         int cy = top - (int) scroll;
         for (WorldMeta m : list) {

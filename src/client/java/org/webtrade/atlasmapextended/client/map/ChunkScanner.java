@@ -76,6 +76,16 @@ public final class ChunkScanner {
             }
         }
 
+        boolean any = false;
+        for (int c : cols) {
+            if (c >= 0) {
+                any = true;
+                break;
+            }
+        }
+        if (!any) {
+            return;
+        }
         MapTile tile = layer.getOrCreate(bx >> MapTile.SHIFT, bz >> MapTile.SHIFT);
         int ox = bx & (MapTile.SIZE - 1);
         int oz = bz & (MapTile.SIZE - 1);

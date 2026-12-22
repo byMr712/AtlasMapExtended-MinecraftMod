@@ -350,11 +350,15 @@ public final class FramedMapConnections {
                 CACHE.clear();
             }
             CACHE.put(key, cached);
-            if (previous == null || previous.frameMask() != frameMask
-                    || previous.worldMask() != worldMask || !LOGGED_KEYS.contains(key)) {
+            if (FramedMapDebug.ENABLED && FramedMapDebug.DETAILED
+                    && (previous == null || previous.frameMask() != frameMask
+                    || previous.worldMask() != worldMask || !LOGGED_KEYS.contains(key))) {
                 logSummary(level, pos, state, data, frameMask, textureMask, worldMask,
                         tile.div(), tile.col(), tile.row(),
                         tile.group() == null ? 0 : groupRotation(tile.group()));
+                if (LOGGED_KEYS.size() > 4096) {
+                    LOGGED_KEYS.clear();
+                }
                 LOGGED_KEYS.add(key);
             }
         }
@@ -406,6 +410,9 @@ public final class FramedMapConnections {
 
     public static void clear() {
         CACHE.clear();
+        FRAME_POS_CACHE.clear();
+        lastCacheTick = -1;
+        groupLeaderTick = Long.MIN_VALUE;
         GROUPS.clear();
         GROUP_INFO.clear();
         POSITION_GROUP.clear();
