@@ -26,8 +26,9 @@ public class ClientChunkCacheMixin {
                                            Consumer<ClientboundLevelChunkPacketData.BlockEntityTagOutput> blockEntityTagOutput,
                                            CallbackInfoReturnable<LevelChunk> cir) {
         ClientLevel level = Minecraft.getInstance().level;
-        if (level != null) {
-            MapManager.onChunkLoad(level, cir.getReturnValue());
+        LevelChunk chunk = cir.getReturnValue();
+        if (level != null && chunk != null) {
+            MapManager.onChunkLoad(level, chunk);
         }
     }
 }

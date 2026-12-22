@@ -9,7 +9,7 @@
 
 <div align="center">
 
-![Java 21+](https://img.shields.io/badge/Java-21+-blue.svg)
+![Java 25+](https://img.shields.io/badge/Java-25+-blue.svg)
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.21.5-blue.svg)
 ![Fabric](https://img.shields.io/badge/Loader-Fabric-blue.svg)
 ![NeoForge](https://img.shields.io/badge/Loader-NeoForge-blue.svg)
@@ -44,7 +44,9 @@
 - **Список меток** (`J`): поиск, сортировка, скрытие меток.
 - **183 иконки** с поиском. Любую иконку можно **перекрасить**: правая кнопка мыши по иконке открывает палитру из 60 цветов.
 - **Скриншоты в метках**: добавляются из папки скриншотов, через окно выбора файла или перетаскиванием. Поверх скриншота можно рисовать.
-- **Линейка** (`R`): меряет расстояние по нескольким точкам.
+- **Линейка** (`R`): меряет расстояние по нескольким точкам. Нажмите `Enter`, чтобы сохранить линейку на карте как отдельный объект (с боковым меню, цветом, скриншотами, телепортом к началу/концу, разделом в списке объектов и отображением на миникарте — отключается в настройках).
+- **Сетка по `CTRL`**: при удержании `CTRL` на карте мира появляется адаптивная сетка с привязкой рисования и районов (включая диагональные направляющие).
+- **Поддержка ресурс-паков**: можно заменять текстуры и иконки мода, положив PNG по пути `assets/atlasmapextended/textures/...` (применяется на лету по `F3+T`).
 - **Рисование на карте** (`G`): ручка, линия, прямоугольник, круг и ластик. Есть 60 цветов и отмена действия.
 - **Телепорт к метке**: включается в настройках. Работает, если разрешены команды (читы в одиночной игре или права оператора на сервере).
 - **Настройки** (кнопка-шестерёнка на карте и в главном меню). Оформление на выбор: Папирус, Камень, Сланец, Светлый, Тёмный, Дерево, Незер, Энд.
@@ -55,10 +57,10 @@
 
 Мод работает на **Fabric** и **NeoForge**. Fabric API и другие библиотеки не требуются.
 
-1. Установите [Fabric Loader](https://fabricmc.net/use/) (0.16.10 или новее) или [NeoForge](https://neoforged.net/) для Minecraft **1.21.5**.
+1. Установите [Fabric Loader](https://fabricmc.net/use/) (0.20.1 или новее) или [NeoForge](https://neoforged.net/) для Minecraft **1.21.5**.
 2. Положите в папку `mods` один JAR под свой загрузчик:
-   - `AtlasMapExtended-Fabric-1.21.5-v1.1.1.jar` — для Fabric;
-   - `AtlasMapExtended-NeoForge-1.21.5-v1.1.2.jar` — для NeoForge.
+   - `AtlasMapExtended-Fabric-1.21.5-v1.1.6.jar` — для Fabric;
+   - `AtlasMapExtended-NeoForge-1.21.5-v1.1.6.jar` — для NeoForge.
 3. Запустите игру.
 
 Мод нужен только на клиенте, ставить его на сервер не надо.
@@ -88,6 +90,7 @@
   - `tiles/` — исследованные кусочки карты по измерениям (`overworld`, `the_nether`, `the_end`);
   - `markers.json` — сохранённые метки, их цвета, координаты, иконки и описания;
   - `regions.json` — созданные районы и зоны;
+  - `rulers.json` — сохранённые линейки;
   - `drawings.json` — рисунки, сделанные на карте;
   - `meta.json` — название мира или сервера, сид и уникальный идентификатор карты;
   - скриншоты, прикреплённые к меткам.
@@ -115,7 +118,7 @@
 
 ## Сборка
 
-Нужен JDK 21 или новее.
+Нужен JDK 25 или новее.
 
 ```bash
 ./gradlew build
@@ -123,12 +126,13 @@
 
 Команда собирает сразу два файла в `build/libs/`:
 
-- `AtlasMapExtended-Fabric-1.21.5-v1.1.1.jar`
-- `AtlasMapExtended-NeoForge-1.21.5-v1.1.2.jar`
+- `AtlasMapExtended-Fabric-1.21.5-v1.1.6.jar`
+- `AtlasMapExtended-NeoForge-1.21.5-v1.1.6.jar`
 
-Игровые тесты со скриншотами доступны в ветках `26.1` и `26.3` (в Fabric API для 1.21 нет client-gametest модуля).
+Игровые тесты со скриншотами запускаются командой `./gradlew runClientGameTest`, скриншоты сохраняются в `build/run/clientGameTest/screenshots/`.
 
 ## Авторы и лицензии
 
-- **Автор мода:** [erkinpaw](https://github.com/erkinpaw) · **Лицензия:** [MIT](https://github.com/byMr712/AtlasMapExtended-MinecraftMod/blob/26.3/LICENSE).  
-- **Автор порта на Fabric/Neoforge 1.21:** [Mr712](https://github.com/byMr712/AtlasMapExtended-MinecraftMod) · **Лицензия:** [Apache License 2.0](LICENSE).
+- **Автор мода:** [erkinpaw](https://github.com/erkinpaw) · **Лицензия:** [MIT](https://github.com/byMr712/AtlasMapExtended-MinecraftMod/blob/26.4/LICENSE).  
+- **Автор порта на Fabric/Neoforge 1.21 - 26.4:** [Mr712](https://github.com/byMr712/AtlasMapExtended-MinecraftMod) · **Лицензия:** [Apache License 2.0](LICENSE).
+- **Автор идеи 3D карты:** [sulikala](https://www.curseforge.com/members/sulikala)
