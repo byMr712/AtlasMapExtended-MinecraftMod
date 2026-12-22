@@ -73,7 +73,18 @@ public final class MapGrid {
      * adjacent neighbors across grazed corners.
      */
     public static double[] rasterizeRegion(double[] rawPts, int step) {
-        if (rawPts == null || rawPts.length < 4 || step <= 0) {
+        return rasterizeRegion(rawPts, step, false);
+    }
+
+    /**
+     * Converts a freehand or arbitrary world-space polygon into an orthogonal
+     * staircase polygon strictly following square grid edges of size {@code step}.
+     * Always keeps every cell the cursor directly visited (never dropping painted
+     * cells or forcing adjacent neighbors across grazed corners). Fills interior
+     * cells only when {@code forceClosed} is true or the stroke closes back near its start.
+     */
+    public static double[] rasterizeRegion(double[] rawPts, int step, boolean forceClosed) {
+        if (rawPts == null || rawPts.length < 2 || step <= 0) {
             return new double[0];
         }
         int n = rawPts.length / 2;
@@ -81,6 +92,7 @@ public final class MapGrid {
         double maxWX = Double.NEGATIVE_INFINITY;
         double minWZ = Double.POSITIVE_INFINITY;
         double maxWZ = Double.NEGATIVE_INFINITY;
+        Set<Long> filled = new HashSet<>();
         for (int i = 0; i < n; i++) {
             double wx = rawPts[i * 2];
             double wz = rawPts[i * 2 + 1];
@@ -88,32 +100,27 @@ public final class MapGrid {
             if (wx > maxWX) maxWX = wx;
             if (wz < minWZ) minWZ = wz;
             if (wz > maxWZ) maxWZ = wz;
+            filled.add(key((int) Math.floor(wx / step), (int) Math.floor(wz / step)));
         }
-        int minX = (int) Math.floor(minWX / step);
-        int maxX = (int) Math.floor(maxWX / step);
-        int minZ = (int) Math.floor(minWZ / step);
-        int maxZ = (int) Math.floor(maxWZ / step);
-
-        Set<Long> filled = new HashSet<>();
-        long bw = (long) maxX - minX + 1;
-        long bh = (long) maxZ - minZ + 1;
-        if (n >= 3 && bw * bh <= MAX_FILL_CELLS) {
-            for (int cz = minZ; cz <= maxZ; cz++) {
-                double pz = (cz + 0.5) * step;
-                for (int cx = minX; cx <= maxX; cx++) {
-                    double px = (cx + 0.5) * step;
-                    if (pointInPolygon(px, pz, rawPts, n)) {
-                        filled.add(key(cx, cz));
+        double closeDist = Math.hypot(rawPts[0] - rawPts[(n - 1) * 2], rawPts[1] - rawPts[(n - 1) * 2 + 1]);
+        boolean closed = forceClosed || (n >= 4 && closeDist <= step * 1.5);
+        if (closed && n >= 3) {
+            int minX = (int) Math.floor(minWX / step);
+            int maxX = (int) Math.floor(maxWX / step);
+            int minZ = (int) Math.floor(minWZ / step);
+            int maxZ = (int) Math.floor(maxWZ / step);
+            long bw = (long) maxX - minX + 1;
+            long bh = (long) maxZ - minZ + 1;
+            if (bw * bh <= MAX_FILL_CELLS) {
+                for (int cz = minZ; cz <= maxZ; cz++) {
+                    double pz = (cz + 0.5) * step;
+                    for (int cx = minX; cx <= maxX; cx++) {
+                        double px = (cx + 0.5) * step;
+                        if (pointInPolygon(px, pz, rawPts, n)) {
+                            filled.add(key(cx, cz));
+                        }
                     }
                 }
-            }
-        }
-        // Thin/open strokes that enclose no cell center fall back to directly touched cells only.
-        if (filled.isEmpty()) {
-            for (int i = 0; i < n; i++) {
-                int cx = (int) Math.floor(rawPts[i * 2] / step);
-                int cz = (int) Math.floor(rawPts[i * 2 + 1] / step);
-                filled.add(key(cx, cz));
             }
         }
 
