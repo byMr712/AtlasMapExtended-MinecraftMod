@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.webtrade.atlasmapextended.client.AtlasMapExtendedCommon;
 import org.webtrade.atlasmapextended.client.data.ModConfig;
 import org.webtrade.atlasmapextended.client.gui.WorldMarkerHud;
+import org.webtrade.atlasmapextended.client.map.MapLocationResolver;
 import org.webtrade.atlasmapextended.client.map.MapManager;
 
 /** Replaces Fabric API's client tick and client stopping events. */
@@ -23,6 +24,7 @@ public class MinecraftMixin {
 
     @Inject(method = "close", at = @At("HEAD"))
     private void atlasmapextended$close(CallbackInfo ci) {
+        MapLocationResolver.clear();
         MapManager.onDisconnect();
     }
 

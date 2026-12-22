@@ -254,11 +254,12 @@ public final class FramedMapMesher {
                             waterDepth,
                             wx, wz);
                 }
-                if (overlay != null) {
+                if (overlay != null && overlay.regions != null) {
                     double cx = wx + scaleFactor * 0.5;
                     double cz = wz + scaleFactor * 0.5;
                     for (Region region : overlay.regions) {
-                        if (region.filled && !region.hidden && region.contains(cx, cz)) {
+                        if (region != null && region.filled && !region.hidden
+                                && region.pts != null && region.mayContain(cx, cz) && region.contains(cx, cz)) {
                             colors[index] = blendFill(colors[index], region.color);
                         }
                     }

@@ -67,10 +67,11 @@ public final class FramedMapStorage {
         FramedMapVolume copy = volume.copy();
         Storage.IO.execute(() -> {
             Deflater def = new Deflater(1);
+            Path tmp = path.resolveSibling(path.getFileName() + "." + System.nanoTime() + ".tmp");
             try {
                 Files.createDirectories(path.getParent());
                 try (DataOutputStream out = new DataOutputStream(new DeflaterOutputStream(
-                        Files.newOutputStream(path), def))) {
+                        Files.newOutputStream(tmp), def))) {
                     out.writeInt(MAGIC);
                     out.writeInt(VERSION);
                     out.writeInt(key.centerX());
@@ -87,10 +88,15 @@ public final class FramedMapStorage {
                         out.write(copy.layerColor, i * FramedMapVolume.LAYERS, FramedMapVolume.LAYERS);
                     }
                 }
+                Storage.safeMove(tmp, path);
             } catch (IOException e) {
                 Storage.LOG.warn("[AtlasMap3D] could not save {}", path, e);
             } finally {
                 def.end();
+                try {
+                    Files.deleteIfExists(tmp);
+                } catch (IOException ignored) {
+                }
             }
         });
     }

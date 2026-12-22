@@ -19,8 +19,9 @@ public class ClientChunkCacheMixin {
     private void atlasmapextended$chunkLoaded(int x, int z, ClientboundLevelChunkPacketData data,
                                            CallbackInfoReturnable<LevelChunk> cir) {
         ClientLevel level = Minecraft.getInstance().level;
-        if (level != null) {
-            MapManager.onChunkLoad(level, cir.getReturnValue());
+        LevelChunk chunk = cir.getReturnValue();
+        if (level != null && chunk != null) {
+            MapManager.onChunkLoad(level, chunk);
         }
     }
 }
