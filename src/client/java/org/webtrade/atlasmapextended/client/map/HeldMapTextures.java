@@ -14,6 +14,7 @@ import org.webtrade.atlasmapextended.client.framed3d.FramedMapConnections;
 import org.webtrade.atlasmapextended.client.framed3d.FramedMapKey;
 import org.webtrade.atlasmapextended.client.framed3d.FramedMapOverlay;
 import org.webtrade.atlasmapextended.client.framed3d.FramedOverlayStorage;
+import org.webtrade.atlasmapextended.client.gui.Paper;
 import org.webtrade.atlasmapextended.client.gui.DynTexture;
 import org.webtrade.atlasmapextended.client.gui.Paper;
 
@@ -386,9 +387,8 @@ public final class HeldMapTextures {
         if (cached != null) {
             return cached;
         }
-        String path = "/assets/atlasmapextended/textures/gui/markers"
-                + (tinted ? "_tint" : "") + "/" + name + ".png";
-        try (InputStream in = HeldMapTextures.class.getResourceAsStream(path)) {
+        var id = Paper.id("textures/gui/markers" + (tinted ? "_tint" : "") + "/" + name + ".png");
+        try (InputStream in = Paper.openResource(id)) {
             if (in == null) {
                 ICONS.put(key, null);
                 return null;

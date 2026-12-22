@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import org.joml.Matrix4fc;
+import org.webtrade.atlasmapextended.client.gui.Paper;
 
 import java.io.InputStream;
 import java.util.Map;
@@ -60,12 +61,15 @@ public final class IconVoxelShapes {
         return CACHE.computeIfAbsent(key, ignored -> build(name, tint));
     }
 
+    public static void clear() {
+        CACHE.clear();
+    }
+
     private static Shape build(String icon, int tint) {
         boolean tinted = tint != 0;
-        String path = "/assets/atlasmapextended/textures/gui/markers"
-                + (tinted ? "_tint" : "") + "/" + icon + ".png";
+        var id = Paper.id("textures/gui/markers" + (tinted ? "_tint" : "") + "/" + icon + ".png");
         NativeImage image;
-        try (InputStream in = IconVoxelShapes.class.getResourceAsStream(path)) {
+        try (InputStream in = Paper.openResource(id)) {
             if (in == null) {
                 return null;
             }

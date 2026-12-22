@@ -120,22 +120,66 @@ public class MapView {
 
     /** Faint chunk grid when zoomed in far enough. */
     public void drawGrid(GuiGraphicsExtractor g) {
-        if (zoom < 3f) {
+        drawGrid(g, false);
+    }
+
+    public void drawGrid(GuiGraphicsExtractor g, boolean ctrlHeld) {
+        drawGrid(g, ctrlHeld, ctrlHeld ? MapGrid.step(zoom) : 16);
+    }
+
+    /**
+     * Draws the chunk grid normally when zoomed in, or the adaptive power-of-two
+     * snapping grid when {@code ctrlHeld} is true.
+     */
+    public void drawGrid(GuiGraphicsExtractor g, boolean ctrlHeld, int step) {
+        if (!ctrlHeld && zoom < 3f) {
             return;
         }
-        int color = zoom >= 6 ? Paper.a(Paper.INK, 0x22) : Paper.a(Paper.INK, 0x16);
-        int bx0 = Math.floorDiv((int) Math.floor(wx(x)), 16) * 16;
-        int bz0 = Math.floorDiv((int) Math.floor(wz(y)), 16) * 16;
-        for (int bx = bx0; sx(bx) < x + w; bx += 16) {
+        int s = Math.max(1, step);
+        int major = s * 4;
+        int minorColor = ctrlHeld ? Paper.a(Paper.INK, 0x38)
+                : (zoom >= 6 ? Paper.a(Paper.INK, 0x22) : Paper.a(Paper.INK, 0x16));
+        int majorColor = Paper.a(Paper.INK, 0x58);
+        int bx0 = Math.floorDiv((int) Math.floor(wx(x)), s) * s;
+        int bz0 = Math.floorDiv((int) Math.floor(wz(y)), s) * s;
+        for (int bx = bx0; sx(bx) < x + w; bx += s) {
             int px = Math.round(sx(bx));
             if (px >= x) {
-                g.fill(px, y, px + 1, y + h, color);
+                g.fill(px, y, px + 1, y + h, ctrlHeld && Math.floorMod(bx, major) == 0 ? majorColor : minorColor);
             }
         }
-        for (int bz = bz0; sy(bz) < y + h; bz += 16) {
+        for (int bz = bz0; sy(bz) < y + h; bz += s) {
             int py = Math.round(sy(bz));
             if (py >= y) {
-                g.fill(x, py, x + w, py + 1, color);
+                g.fill(x, py, x + w, py + 1, ctrlHeld && Math.floorMod(bz, major) == 0 ? majorColor : minorColor);
+            }
+        }
+    }
+
+    /** Draws a dashed 45-degree guide line through world point (ax, az) when snapping diagonally. */
+    public void drawDiagonalGuide(GuiGraphicsExtractor g, double ax, double az, double slopeSign) {
+        double half = Math.max(w, h) / Math.max(0.01f, zoom);
+        double dirZ = slopeSign >= 0 ? 1.0 : -1.0;
+        double sx0 = sx(ax - half);
+        double sy0 = sy(az - half * dirZ);
+        double sx1 = sx(ax + half);
+        double sy1 = sy(az + half * dirZ);
+        double len = Math.hypot(sx1 - sx0, sy1 - sy0);
+        if (len < 1) {
+            return;
+        }
+        double ux = (sx1 - sx0) / len;
+        double uy = (sy1 - sy0) / len;
+        int color = Paper.a(Paper.GOLD, 0x99);
+        for (double t = 0; t < len; t += 10) {
+            double tEnd = Math.min(len, t + 5);
+            int px = (int) Math.round(sx0 + ux * t);
+            int py = (int) Math.round(sy0 + uy * t);
+            int px2 = (int) Math.round(sx0 + ux * tEnd);
+            int py2 = (int) Math.round(sy0 + uy * tEnd);
+            if ((px >= x && px < x + w && py >= y && py < y + h)
+                    || (px2 >= x && px2 < x + w && py2 >= y && py2 < y + h)) {
+                seg(g, wx(px), wz(py), wx(px2), wz(py2), 1f, color);
             }
         }
     }
