@@ -38,7 +38,11 @@ public class ClientPacketListenerMixin {
 
     @Inject(method = "handleLogin", at = @At("TAIL"))
     private void atlasmapextended$handleLogin(ClientboundLoginPacket packet, CallbackInfo ci) {
+        FramedMapCache.clear();
         FramedMapConnections.clear();
+        FramedOverlayStorage.clear();
+        HeldMapTextures.clear();
+        MapLocationResolver.clear();
         MapManager.onJoin(Minecraft.getInstance());
     }
 
@@ -49,15 +53,12 @@ public class ClientPacketListenerMixin {
         if (level == null) {
             return;
         }
-        MapItemSavedData data = level.getMapData(packet.mapId());
-        if (data == null) {
-            return;
-        }
-        // Packet handlers run on the network thread; resolving touches files
-        // and map data that the render thread reads.
         mc.execute(() -> {
             if (Minecraft.getInstance().level == level) {
-                MapLocationResolver.resolve(level, packet.mapId(), data, null);
+                MapItemSavedData data = level.getMapData(packet.mapId());
+                if (data != null) {
+                    MapLocationResolver.resolve(level, packet.mapId(), data, null);
+                }
             }
         });
     }
