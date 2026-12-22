@@ -3,6 +3,7 @@ package org.webtrade.atlasmapextended.client.map;
 import org.webtrade.atlasmapextended.client.gui.T;
 import org.webtrade.atlasmapextended.client.data.Marker;
 import org.webtrade.atlasmapextended.client.data.Region;
+import org.webtrade.atlasmapextended.client.data.SavedRuler;
 import org.webtrade.atlasmapextended.client.data.Storage;
 import org.webtrade.atlasmapextended.client.data.Stroke;
 import org.webtrade.atlasmapextended.client.data.WorldMeta;
@@ -26,6 +27,7 @@ public class MapSession {
     public final List<Marker> markers;
     private final Map<String, List<Stroke>> strokes;
     private final Map<String, List<Region>> regions;
+    private final Map<String, List<SavedRuler>> rulers;
     private final Map<String, MapLayer> layers = new ConcurrentHashMap<>();
     boolean live;
 
@@ -34,9 +36,11 @@ public class MapSession {
         this.dir = Storage.worldDir(meta.id);
         this.markers = new ArrayList<>(Storage.readJson(dir.resolve("markers.json"), Storage.MARKER_LIST, List.<Marker>of()));
         this.strokes = new HashMap<>(Storage.readJson(dir.resolve("drawings.json"), Storage.STROKE_MAP, Map.<String, List<Stroke>>of()));
-        this.strokes.replaceAll((k, v) -> new ArrayList<>(v));
+        this.strokes.replaceAll((k, v) -> v == null ? new ArrayList<>() : new ArrayList<>(v));
         this.regions = new HashMap<>(Storage.readJson(dir.resolve("regions.json"), Storage.REGION_MAP, Map.<String, List<Region>>of()));
-        this.regions.replaceAll((k, v) -> new ArrayList<>(v));
+        this.regions.replaceAll((k, v) -> v == null ? new ArrayList<>() : new ArrayList<>(v));
+        this.rulers = new HashMap<>(Storage.readJson(dir.resolve("rulers.json"), Storage.RULER_MAP, Map.<String, List<SavedRuler>>of()));
+        this.rulers.replaceAll((k, v) -> v == null ? new ArrayList<>() : new ArrayList<>(v));
         for (Marker m : markers) {
             if (m.screenshots == null) {
                 m.screenshots = new ArrayList<>();
@@ -61,6 +65,35 @@ public class MapSession {
         long now = System.currentTimeMillis();
         for (List<Region> list : regions.values()) {
             for (Region r : list) {
+                if (r.screenshots == null) {
+                    r.screenshots = new ArrayList<>();
+                }
+                if (r.shotDrawings == null) {
+                    r.shotDrawings = new java.util.HashMap<>();
+                }
+                if (r.created == 0) {
+                    r.created = now;
+                }
+            }
+        }
+        for (Map.Entry<String, List<SavedRuler>> e : rulers.entrySet()) {
+            String dimKey = e.getKey();
+            for (SavedRuler r : e.getValue()) {
+                if (r.id == null || r.id.isBlank()) {
+                    r.id = java.util.UUID.randomUUID().toString();
+                }
+                if (r.name == null) {
+                    r.name = "";
+                }
+                if (r.description == null) {
+                    r.description = "";
+                }
+                if (r.dim == null || r.dim.isBlank()) {
+                    r.dim = dimKey;
+                }
+                if (r.pts == null) {
+                    r.pts = new double[0];
+                }
                 if (r.screenshots == null) {
                     r.screenshots = new ArrayList<>();
                 }
@@ -101,12 +134,30 @@ public class MapSession {
         return out;
     }
 
+    public List<SavedRuler> rulers(String dim) {
+        return rulers.computeIfAbsent(dim, k -> new ArrayList<>());
+    }
+
+    public List<SavedRuler> allRulers() {
+        List<SavedRuler> out = new ArrayList<>();
+        rulers.values().forEach(out::addAll);
+        return out;
+    }
+
     public Path screenshotsDir() {
         return dir.resolve("screenshots");
     }
 
     public Path screenshot(String file) {
-        return screenshotsDir().resolve(file);
+        Path base = screenshotsDir().toAbsolutePath().normalize();
+        if (file == null || file.isBlank()) {
+            return base;
+        }
+        Path resolved = base.resolve(file).toAbsolutePath().normalize();
+        if (!resolved.startsWith(base)) {
+            return base.resolve(Path.of(file).getFileName());
+        }
+        return resolved;
     }
 
     /** Dimensions that have anything stored, plus the vanilla ones in a stable order. */
@@ -171,6 +222,12 @@ public class MapSession {
         Map<String, List<Region>> copy = new HashMap<>();
         regions.forEach((k, v) -> copy.put(k, new ArrayList<>(v)));
         Storage.writeJsonAsync(dir.resolve("regions.json"), copy);
+    }
+
+    public void saveRulers() {
+        Map<String, List<SavedRuler>> copy = new HashMap<>();
+        rulers.forEach((k, v) -> copy.put(k, new ArrayList<>(v)));
+        Storage.writeJsonAsync(dir.resolve("rulers.json"), copy);
     }
 
     public void saveMeta() {
