@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
 public final class WaypointShare {
 
     public static final Pattern VOXEL_PATTERN = Pattern.compile(
-            "\\[(\\w+\\s*:\\s*[-#]?[^\\[\\]]+)(,\\s*\\w+\\s*:\\s*[-#]?[^\\[\\]]+)+\\]",
+            "\\[(\\w+\\s*:\\s*[-#]?[^,\\[\\]]+)(,\\s*\\w+\\s*:\\s*[-#]?[^,\\[\\]]+)+\\]",
             Pattern.CASE_INSENSITIVE
     );
 
@@ -145,8 +145,13 @@ public final class WaypointShare {
             double[] pts = new double[pairs.length * 2];
             for (int i = 0; i < pairs.length; i++) {
                 String[] xy = pairs[i].split("_");
-                pts[i * 2] = Double.parseDouble(xy[0]);
-                pts[i * 2 + 1] = Double.parseDouble(xy[1]);
+                double x = Double.parseDouble(xy[0]);
+                double z = Double.parseDouble(xy[1]);
+                if (!Double.isFinite(x) || !Double.isFinite(z)) {
+                    return new double[0];
+                }
+                pts[i * 2] = x;
+                pts[i * 2 + 1] = z;
             }
             return pts;
         } catch (Exception e) {
@@ -189,7 +194,7 @@ public final class WaypointShare {
                     case "y" -> wp.y = Integer.parseInt(v);
                     case "z" -> { wp.z = Integer.parseInt(v); hasZ = true; }
                     case "dim", "dimension", "dimensions" -> wp.dim = normalizeDim(v);
-                    case "color" -> wp.color = Integer.decode(v) & 0xFFFFFF;
+                    case "color" -> wp.color = 0xFF000000 | (Integer.decode(v) & 0xFFFFFF);
                     case "icon", "suffix" -> wp.icon = v;
                     case "sharedby" -> wp.sharedBy = v;
                     case "sharedwith" -> wp.sharedWith = v;
@@ -259,17 +264,19 @@ public final class WaypointShare {
             return message;
         }
         Matcher vm = VOXEL_PATTERN.matcher(text);
-        Matcher xm = XAERO_PATTERN.matcher(text);
-        boolean hasVm = vm.find();
-        boolean hasXm = !hasVm && xm.find();
-        if (!hasVm && !hasXm) {
-            return message;
+        Component rebuilt = tryReplaceMatches(text, vm);
+        if (rebuilt != null) {
+            return rebuilt;
         }
+        Matcher xm = XAERO_PATTERN.matcher(text);
+        rebuilt = tryReplaceMatches(text, xm);
+        return rebuilt != null ? rebuilt : message;
+    }
 
+    private static Component tryReplaceMatches(String text, Matcher m) {
         MutableComponent result = Component.empty();
         int lastIdx = 0;
-        Matcher m = hasVm ? vm : xm;
-        m.reset();
+        boolean replaced = false;
         while (m.find()) {
             if (m.start() > lastIdx) {
                 result.append(Component.literal(text.substring(lastIdx, m.start())));
@@ -278,10 +285,14 @@ public final class WaypointShare {
             ParsedWaypoint wp = parse(matched);
             if (wp != null) {
                 result.append(buildWaypointComponent(wp, matched));
+                replaced = true;
             } else {
                 result.append(Component.literal(matched));
             }
             lastIdx = m.end();
+        }
+        if (!replaced) {
+            return null;
         }
         if (lastIdx < text.length()) {
             result.append(Component.literal(text.substring(lastIdx)));
