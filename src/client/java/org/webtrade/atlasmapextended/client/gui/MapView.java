@@ -6,6 +6,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import org.webtrade.atlasmapextended.client.data.Marker;
 import org.webtrade.atlasmapextended.client.data.Region;
+import org.webtrade.atlasmapextended.client.data.SavedRuler;
 import org.webtrade.atlasmapextended.client.data.Stroke;
 import org.webtrade.atlasmapextended.client.map.MapLayer;
 import org.webtrade.atlasmapextended.client.map.MapTile;
@@ -119,6 +120,11 @@ public class MapView {
         }
     }
 
+    /** Releases GPU/native resources held by this view (call when MapScreen closes). */
+    public void release() {
+        regionOverlay.release();
+    }
+
     /** Faint chunk grid when zoomed in far enough. */
     public void drawGrid(GuiGraphics g) {
         drawGrid(g, false);
@@ -141,15 +147,15 @@ public class MapView {
         int minorColor = ctrlHeld ? Paper.a(Paper.INK, 0x38)
                 : (zoom >= 6 ? Paper.a(Paper.INK, 0x22) : Paper.a(Paper.INK, 0x16));
         int majorColor = Paper.a(Paper.INK, 0x58);
-        int bx0 = Math.floorDiv((int) Math.floor(wx(x)), s) * s;
-        int bz0 = Math.floorDiv((int) Math.floor(wz(y)), s) * s;
-        for (int bx = bx0; sx(bx) < x + w; bx += s) {
+        long bx0 = (long) Math.floorDiv((int) Math.floor(wx(x)), s) * s;
+        long bz0 = (long) Math.floorDiv((int) Math.floor(wz(y)), s) * s;
+        for (long bx = bx0; bx <= Integer.MAX_VALUE && sx(bx) < x + w; bx += s) {
             int px = Math.round(sx(bx));
             if (px >= x) {
                 g.fill(px, y, px + 1, y + h, ctrlHeld && Math.floorMod(bx, major) == 0 ? majorColor : minorColor);
             }
         }
-        for (int bz = bz0; sy(bz) < y + h; bz += s) {
+        for (long bz = bz0; bz <= Integer.MAX_VALUE && sy(bz) < y + h; bz += s) {
             int py = Math.round(sy(bz));
             if (py >= y) {
                 g.fill(x, py, x + w, py + 1, ctrlHeld && Math.floorMod(bz, major) == 0 ? majorColor : minorColor);
@@ -399,6 +405,79 @@ public class MapView {
      * Draws all named areas of one dimension. The whole layer is rasterised into one ARGB
      * texture and blitted once: the cost no longer depends on the number of regions.
      */
+    public void drawSavedRulers(GuiGraphics g, Font font, List<SavedRuler> rulers,
+                                String dim, String selectedId, float widthScale, boolean showLabels) {
+        if (rulers == null || rulers.isEmpty()) {
+            return;
+        }
+        for (SavedRuler r : rulers) {
+            if (r.hidden || r.dim == null || !dim.equals(r.dim) || r.pts == null || r.pts.length < 4) {
+                continue;
+            }
+            boolean sel = selectedId != null && selectedId.equals(r.id);
+            float lw = Math.max(1f, (sel ? 2.6f : 1.8f) * widthScale);
+            for (int i = 2; i + 1 < r.pts.length; i += 2) {
+                seg(g, r.pts[i - 2], r.pts[i - 1], r.pts[i], r.pts[i + 1], lw, r.color);
+            }
+            for (int i = 0; i + 1 < r.pts.length; i += 2) {
+                int px = Math.round(sx(r.pts[i]));
+                int py = Math.round(sy(r.pts[i + 1]));
+                int d = sel ? 3 : 2;
+                g.fill(px - d, py - d, px + d + 1, py + d + 1, Paper.INK);
+                g.fill(px - d + 1, py - d + 1, px + d, py + d, Paper.CREAM);
+            }
+            if (showLabels) {
+                double midX = (r.startX() + r.endX()) * 0.5;
+                double midZ = (r.startZ() + r.endZ()) * 0.5;
+                String label = (r.name == null || r.name.isBlank())
+                        ? Math.round(r.length()) + " " + T.s("ruler.unit")
+                        : r.name + " (" + Math.round(r.length()) + ")";
+                int lx = Math.round(sx(midX));
+                int ly = Math.round(sy(midZ)) - 10;
+                int tw = font.width(label);
+                g.fill(lx - tw / 2 - 2, ly - 1, lx + tw / 2 + 2, ly + 9, Paper.a(Paper.CREAM, 0xCC));
+                g.drawString(font, label, lx - tw / 2, ly, sel ? r.color : Paper.INK, false);
+            }
+        }
+    }
+
+    public SavedRuler savedRulerAt(List<SavedRuler> rulers, String dim, double mx, double my, double maxDist) {
+        if (rulers == null) {
+            return null;
+        }
+        SavedRuler best = null;
+        double bestD = maxDist;
+        for (int idx = rulers.size() - 1; idx >= 0; idx--) {
+            SavedRuler r = rulers.get(idx);
+            if (r.hidden || r.dim == null || !dim.equals(r.dim) || r.pts == null || r.pts.length < 4) {
+                continue;
+            }
+            for (int i = 2; i + 1 < r.pts.length; i += 2) {
+                double ax = sx(r.pts[i - 2]);
+                double ay = sy(r.pts[i - 1]);
+                double bx = sx(r.pts[i]);
+                double by = sy(r.pts[i + 1]);
+                double d = pointToSegDist(mx, my, ax, ay, bx, by);
+                if (d < bestD) {
+                    bestD = d;
+                    best = r;
+                }
+            }
+        }
+        return best;
+    }
+
+    private static double pointToSegDist(double px, double py, double ax, double ay, double bx, double by) {
+        double dx = bx - ax;
+        double dy = by - ay;
+        double len2 = dx * dx + dy * dy;
+        if (len2 < 1e-6) {
+            return Math.hypot(px - ax, py - ay);
+        }
+        double t = Math.max(0.0, Math.min(1.0, ((px - ax) * dx + (py - ay) * dy) / len2));
+        return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+    }
+
     public void drawRegions(GuiGraphics g, Font font, List<Region> regions, String dim, boolean labels, String selectedId) {
         if (w <= 0 || h <= 0 || regions == null || regions.isEmpty()) {
             return;
@@ -444,12 +523,14 @@ public class MapView {
         h = 31 * h + this.x * 1000003L + this.y;
         h = 31 * h + this.w * 31L + this.h;
         h = 31 * h + (selectedId == null ? 0 : selectedId.hashCode());
+        h = 31 * h + Paper.GOLD;
         for (Region r : regions) {
-            if (!r.dim.equals(dim)) {
+            if (r == null || r.dim == null || !r.dim.equals(dim)) {
                 continue;
             }
-            h = 31 * h + r.id.hashCode();
+            h = 31 * h + (r.id == null ? 0 : r.id.hashCode());
             h = 31 * h + System.identityHashCode(r.pts);
+            h = 31 * h + (r.pts == null ? 0 : r.pts.length);
             h = 31 * h + (r.hidden ? 1 : 0) + (r.filled ? 2 : 0) + r.color;
         }
         return h;
@@ -921,6 +1002,9 @@ public class MapView {
             float maxX = Math.max(sx(b[0]), sx(b[1]));
             float minY = Math.min(sy(b[2]), sy(b[3]));
             float maxY = Math.max(sy(b[2]), sy(b[3]));
+            if (maxX - minX < 24 || maxX < this.x || minX > this.x + this.w || maxY < this.y || minY > this.y + this.h) {
+                continue;
+            }
             String name = font.plainSubstrByWidth(r.name, 140);
             int tw = font.width(name);
             int tx = Math.round((minX + maxX) / 2f - tw / 2f);

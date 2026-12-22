@@ -24,6 +24,7 @@ public class ModConfig {
     public int minimapCorner = 0;
     public boolean minimapCoords = true;
     public boolean minimapMarkers = true;
+    public boolean minimapRulers = true;
     public boolean drawingsVisible = true;
     public boolean markersVisible = true;
     public boolean worldMarkers = true;
@@ -31,6 +32,7 @@ public class ModConfig {
     public boolean worldMarkersMigrated = false;
     public int markerSort = 0;
     public int regionSort = 0;
+    public int rulerSort = 0;
     public int localMapSort = 0;
     public int serverMapSort = 0;
     public int realmMapSort = 0;
@@ -43,38 +45,45 @@ public class ModConfig {
     public boolean markerLabels = true;
     public java.util.Map<String, String> serverMapOverrides = new java.util.HashMap<>();
 
-    private static ModConfig instance;
+    private static volatile ModConfig instance;
     private static int firstRunSizeDelay = -1;
 
     public static ModConfig get() {
-        if (instance == null) {
-            ModConfig fallback = new ModConfig();
-            fallback.minimapSizesVersion = 1;
-            boolean existed = java.nio.file.Files.isRegularFile(file());
-            instance = Storage.readJson(file(), ModConfig.class, fallback);
-            firstRunSizeDelay = existed ? -1 : 60;
-            if (!instance.teleport) {
-                // Teleport is always available now; migrate old configs that
-                // switched it off so nobody loses the button after updating.
-                instance.teleport = true;
-                instance.save();
+        ModConfig local = instance;
+        if (local == null) {
+            synchronized (ModConfig.class) {
+                local = instance;
+                if (local == null) {
+                    ModConfig fallback = new ModConfig();
+                    fallback.minimapSizesVersion = 1;
+                    boolean existed = java.nio.file.Files.isRegularFile(file());
+                    local = Storage.readJson(file(), ModConfig.class, fallback);
+                    firstRunSizeDelay = existed ? -1 : 60;
+                    if (!local.teleport) {
+                        // Teleport is always available now; migrate old configs that
+                        // switched it off so nobody loses the button after updating.
+                        local.teleport = true;
+                        local.save();
+                    }
+                    if (!local.worldMarkersMigrated) {
+                        // World markers are on by default now. Do this once, so turning
+                        // the option off later stays respected.
+                        local.worldMarkers = true;
+                        local.worldMarkersMigrated = true;
+                        local.save();
+                    }
+                    if (local.minimapSizesVersion == 0) {
+                        // Old config: the first four slots used to be 80/110/140/170.
+                        local.minimapSizeIndex = Math.min(MINIMAP_SIZES.length - 1, local.minimapSizeIndex + 3);
+                        local.minimapSizesVersion = 1;
+                        local.save();
+                    }
+                    local.clamp();
+                    instance = local;
+                }
             }
-            if (!instance.worldMarkersMigrated) {
-                // World markers are on by default now. Do this once, so turning
-                // the option off later stays respected.
-                instance.worldMarkers = true;
-                instance.worldMarkersMigrated = true;
-                instance.save();
-            }
-            if (instance.minimapSizesVersion == 0) {
-                // Old config: the first four slots used to be 80/110/140/170.
-                instance.minimapSizeIndex = Math.min(MINIMAP_SIZES.length - 1, instance.minimapSizeIndex + 3);
-                instance.minimapSizesVersion = 1;
-                instance.save();
-            }
-            instance.clamp();
         }
-        return instance;
+        return local;
     }
 
     /** Resolves the first-run minimap size after the window had time to settle. */
