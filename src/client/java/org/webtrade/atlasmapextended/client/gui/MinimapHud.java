@@ -60,6 +60,9 @@ public class MinimapHud {
             view.drawStrokes(g, session.strokes(dim), 0.75f);
         }
         view.drawRegions(g, mc.font, session.regions(dim), dim, false, null);
+        if (cfg.minimapRulers) {
+            view.drawSavedRulers(g, mc.font, session.rulers(dim), dim, null, 0.75f, false);
+        }
         if (cfg.minimapMarkers && cfg.markersVisible) {
             view.drawMarkers(g, mc.font, session.markers, dim, 10, false, null, null, true);
         }
