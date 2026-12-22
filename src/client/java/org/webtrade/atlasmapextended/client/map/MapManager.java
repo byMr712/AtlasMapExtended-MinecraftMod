@@ -118,8 +118,10 @@ public final class MapManager {
             live.saveMarkers();
             live.saveStrokes();
             live.saveRegions();
+            live.saveRulers();
             live.close();
             live = null;
+            Storage.flushIO();
         }
         liveDim = null;
         insideRegions.clear();
@@ -135,7 +137,7 @@ public final class MapManager {
     }
 
     public static void onChunkLoad(ClientLevel level, LevelChunk chunk) {
-        if (live != null && level == Minecraft.getInstance().level) {
+        if (live != null && chunk != null && level == Minecraft.getInstance().level) {
             queue.add(MapLayer.pack(chunk.getPos().x, chunk.getPos().z));
         }
     }
@@ -508,6 +510,9 @@ public final class MapManager {
             meta.lastDim = old.lastDim;
             meta.lastX = old.lastX;
             meta.lastZ = old.lastZ;
+            if (old.dimPos != null) {
+                meta.dimPos = new java.util.LinkedHashMap<>(old.dimPos);
+            }
             if (old.name != null && !old.name.isBlank()) {
                 meta.name = old.name;
             }

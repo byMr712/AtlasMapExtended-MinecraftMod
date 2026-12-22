@@ -349,8 +349,8 @@ public class MapClientGameTest implements FabricClientGameTest {
         boolean twoCols = pw >= 380;
         int colW = twoCols ? (pw - 30) / 2 : pw - 20;
         int designH = 12 + 16 + 4 + 16 + 6
-                + mc.font.split(org.webtrade.atlasmapextended.client.gui.T.tr("settings.death_markers_note"), colW).size() * 10 + 4 + 4 + 19;
-        int optionsH = 12 + 4 * 19 + 4 + 12 + 3 * 19 + 24;
+                + mc.font.split(org.webtrade.atlasmapextended.client.gui.T.tr("settings.death_markers_note"), colW).size() * 10 + 4 + 4 + 2 * 19;
+        int optionsH = 12 + 5 * 19 + 4 + 12 + 3 * 19 + 24;
         int contentH = twoCols ? Math.max(designH, optionsH) : designH + 8 + optionsH;
         int ph = Math.min(h - 16, contentH + 54);
         int py = (h - ph) / 2;
