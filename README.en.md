@@ -44,7 +44,9 @@ A client-side mod full-screen world map and minimap, markers with icons, descrip
 - **Marker List** (`J`): search, sort, hide markers.
 - **183 icons** with search. Any icon can be **recoloured**: right-click an icon opens a palette of 60 colours.
 - **Screenshots in markers**: add from the screenshots folder, via file picker, or by drag-and-drop. You can draw over a screenshot.
-- **Ruler** (`R`): measures distance across multiple points.
+- **Ruler** (`R`): measures distance across multiple points. Press `Enter` to save a ruler on the map as a full object (with a side panel, color, screenshots, teleport to start/end, object list section, and minimap visibility toggle in settings).
+- **`CTRL` grid**: hold `CTRL` on the world map to show an adaptive grid with snapping for drawing and regions (including diagonal guides).
+- **Resource pack support**: override any mod texture or icon by placing PNGs under `assets/atlasmapextended/textures/...` (reloads live with `F3+T`).
 - **Drawing on the map** (`G`): pen, line, rectangle, circle, and eraser. 60 colours and undo are available.
 - **Teleport to marker**: enabled in settings. Works if commands are allowed (cheats in singleplayer or operator permissions on a server).
 - **Settings** (gear button on the map and in the main menu). Choose from 8 designs: Papyrus, Stone, Deepslate, Light, Dark, Oak, Nether, End.
@@ -55,10 +57,10 @@ A client-side mod full-screen world map and minimap, markers with icons, descrip
 
 The mod runs on **Fabric** and **NeoForge**. Fabric API and other libraries are not required.
 
-1. Install [Fabric Loader](https://fabricmc.net/use/) (0.18.4 or newer) or [NeoForge](https://neoforged.net/) for Minecraft **26.1.2**.
+1. Install [Fabric Loader](https://fabricmc.net/use/) (0.20.1 or newer) or [NeoForge](https://neoforged.net/) for Minecraft **26.1.2**.
 2. Place one JAR for your loader into the `mods` folder:
-   - `AtlasMapExtended-Fabric-26.1.2-v1.1.1.jar` for Fabric;
-   - `AtlasMapExtended-NeoForge-26.1.2-v1.1.1.jar` for NeoForge.
+   - `AtlasMapExtended-Fabric-26.1.2-v1.1.6.jar` for Fabric;
+   - `AtlasMapExtended-NeoForge-26.1.2-v1.1.6.jar` for NeoForge.
 3. Launch the game.
 
 The mod is client-side only; no need to install it on a server.
@@ -88,6 +90,7 @@ All mod data is stored independently in `.minecraft/atlasmapextended/`:
   - `tiles/` — explored map tiles for each dimension (`overworld`, `the_nether`, `the_end`);
   - `markers.json` — saved markers, colors, coordinates, icons, and descriptions;
   - `regions.json` — created regions and areas;
+  - `rulers.json` — saved rulers;
   - `drawings.json` — hand drawings made on the map;
   - `meta.json` — world or server name, seed, and unique map identifier;
   - screenshots attached to markers.
@@ -123,12 +126,13 @@ JDK 25 or newer is required.
 
 The command builds both files in `build/libs/`:
 
-- `AtlasMapExtended-Fabric-26.1.2-v1.1.1.jar`
-- `AtlasMapExtended-NeoForge-26.1.2-v1.1.1.jar`
+- `AtlasMapExtended-Fabric-26.1.2-v1.1.6.jar`
+- `AtlasMapExtended-NeoForge-26.1.2-v1.1.6.jar`
 
 Game tests with screenshots are run with `./gradlew runClientGameTest`; screenshots are saved to `build/run/clientGameTest/screenshots/`.
 
 ## Authors and Licenses
 
-- **Mod author:** [erkinpaw](https://github.com/erkinpaw) · **License:** [MIT](https://github.com/byMr712/AtlasMapExtended-MinecraftMod/blob/26.3/LICENSE).  
-- **Author of the port to Fabric/NeoForge 1.21 - 26.1:** [Mr712](https://github.com/byMr712/AtlasMapExtended-MinecraftMod) · **License:** [Apache License 2.0](LICENSE).
+- **Mod author:** [erkinpaw](https://github.com/erkinpaw) · **License:** [MIT](https://github.com/byMr712/AtlasMapExtended-MinecraftMod/blob/26.4/LICENSE).  
+- **Author of the port to Fabric/NeoForge 1.21 - 26.4:** [Mr712](https://github.com/byMr712/AtlasMapExtended-MinecraftMod) · **License:** [Apache License 2.0](LICENSE).  
+- **3D map idea:** [sulikala](https://www.curseforge.com/members/sulikala)
