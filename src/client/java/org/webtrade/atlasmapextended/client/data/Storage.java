@@ -261,6 +261,8 @@ public final class Storage {
     }.getType();
     public static final Type REGION_MAP = new TypeToken<java.util.Map<String, List<Region>>>() {
     }.getType();
+    public static final Type RULER_MAP = new TypeToken<java.util.Map<String, List<SavedRuler>>>() {
+    }.getType();
 
     /** Lists all stored worlds, most recently played first. */
     public static List<WorldMeta> listWorlds() {

@@ -30,6 +30,7 @@ public class ModConfig {
     public int minimapCorner = 0;
     public boolean minimapCoords = true;
     public boolean minimapMarkers = true;
+    public boolean minimapRulers = true;
     public boolean drawingsVisible = true;
     public boolean markersVisible = true;
     public boolean worldMarkers = true;
@@ -37,6 +38,7 @@ public class ModConfig {
     public boolean worldMarkersMigrated = false;
     public int markerSort = 0;
     public int regionSort = 0;
+    public int rulerSort = 0;
     public int localMapSort = 0;
     public int serverMapSort = 0;
     public int realmMapSort = 0;

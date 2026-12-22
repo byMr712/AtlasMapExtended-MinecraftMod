@@ -24,6 +24,7 @@ import org.webtrade.atlasmapextended.client.ModKeys;
 import org.webtrade.atlasmapextended.client.data.Marker;
 import org.webtrade.atlasmapextended.client.data.ModConfig;
 import org.webtrade.atlasmapextended.client.data.Region;
+import org.webtrade.atlasmapextended.client.data.SavedRuler;
 import org.webtrade.atlasmapextended.client.data.Storage;
 import org.webtrade.atlasmapextended.client.data.WorldMeta;
 import org.webtrade.atlasmapextended.client.data.Stroke;
@@ -90,7 +91,7 @@ public class MapScreen extends Screen {
 
     private enum Panel { NONE, VIEW, EDIT }
 
-    private enum Overlay { NONE, ICONS, COLOR, PICKER, VIEWER, CONFIRM, DIMS, MAPS, REGION, REGION_COLOR, SHARE }
+    private enum Overlay { NONE, ICONS, COLOR, PICKER, VIEWER, CONFIRM, DIMS, MAPS, REGION, REGION_COLOR, SHARE, RULER_TELEPORT }
 
     private record Hit(int x, int y, int w, int h, Runnable left, Runnable right) {
     }
@@ -116,6 +117,9 @@ public class MapScreen extends Screen {
     private List<Stroke> erased;
     private final Deque<Runnable> undo = new ArrayDeque<>();
     private final List<double[]> ruler = new ArrayList<>();
+    private SavedRuler selectedRuler;
+    private String selectedRulerId;
+    private boolean rulersOpen;
 
     // regions
     private final List<double[]> regionPoints = new ArrayList<>();
@@ -605,6 +609,7 @@ public class MapScreen extends Screen {
         session.saveMarkers();
         session.saveStrokes();
         session.saveRegions();
+        session.saveRulers();
         if (ownsSession) {
             session.close();
         }
@@ -691,6 +696,8 @@ public class MapScreen extends Screen {
             drawViewPanel(g, mx, my);
         } else if (panel == Panel.EDIT) {
             drawEditPanel(g, mx, my);
+        } else if (selectedRuler != null) {
+            drawRulerPanel(g, mx, my);
         }
         if (overlay == Overlay.NONE) {
             super.extractRenderState(g);
@@ -712,6 +719,7 @@ public class MapScreen extends Screen {
                 case MAPS -> drawMapSelect(g, mx, my);
                 case REGION -> drawRegionEditor(g, mx, my);
                 case SHARE -> drawShareOverlay(g, mx, my);
+                case RULER_TELEPORT -> drawRulerTeleport(g, mx, my);
                 default -> {
                 }
             }
@@ -838,6 +846,7 @@ public class MapScreen extends Screen {
             view.drawDiagonalGuide(g, gridDiagX, gridDiagZ, gridDiagSign);
         }
         view.drawRegions(g, font, regionsForDisplay(), dim, false, regionMode ? selectedRegionId : null);
+        view.drawSavedRulers(g, font, session.rulers(dim), dim, selectedRulerId, 1f, true);
         if (regionDrawing) {
             Region preview = previewRegion();
             if (preview != null) {
@@ -1493,14 +1502,17 @@ public class MapScreen extends Screen {
         int rowH = 22;
         boolean hasMarkers = session.markers.stream().anyMatch(m -> m.dim.equals(dim));
         boolean hasRegions = !session.regions(dim).isEmpty();
+        boolean hasRulers = !session.rulers(dim).isEmpty();
+        List<SavedRuler> savedRulers = session.rulers(dim);
         int contentH;
         if (globalSearch) {
-            int found = markers.size() + regions.size();
+            int found = markers.size() + regions.size() + savedRulers.size();
             contentH = found == 0 ? 18 : found * rowH;
         } else {
-            contentH = (hasMarkers ? listSectionHeight(markersOpen, markers.size()) + (hasRegions ? 4 : 0) : 0)
-                    + (hasRegions ? listSectionHeight(regionsOpen, regions.size()) : 0);
-            if (!hasMarkers && !hasRegions) {
+            contentH = (hasMarkers ? listSectionHeight(markersOpen, markers.size()) + ((hasRegions || hasRulers) ? 4 : 0) : 0)
+                    + (hasRegions ? listSectionHeight(regionsOpen, regions.size()) + (hasRulers ? 4 : 0) : 0)
+                    + (hasRulers ? 18 + (rulersOpen ? savedRulers.size() * rowH : 0) : 0);
+            if (!hasMarkers && !hasRegions && !hasRulers) {
                 contentH = 18;
             }
         }
@@ -1609,7 +1621,39 @@ public class MapScreen extends Screen {
                 }
             }
 
-            if (!hasMarkers && !hasRegions) {
+            if (hasRulers) {
+                if (hasMarkers || hasRegions) {
+                    y += 4;
+                }
+                boolean anyRuler = savedRulers.stream().anyMatch(r -> !r.hidden);
+                drawListHeader(g, mx, my, lx + 6, y, lw - 12, top, bottom, "list.section.rulers", savedRulers.size(),
+                        rulersOpen, REGION_SORTS, cfg.rulerSort,
+                        () -> rulersOpen = !rulersOpen,
+                        () -> {
+                            cfg.rulerSort = (cfg.rulerSort + 1) % REGION_SORTS.length;
+                            cfg.save();
+                        },
+                        () -> {
+                            cfg.rulerSort = (cfg.rulerSort + REGION_SORTS.length - 1) % REGION_SORTS.length;
+                            cfg.save();
+                        },
+                        () -> {
+                            boolean hide = savedRulers.stream().anyMatch(r -> !r.hidden);
+                            savedRulers.forEach(r -> r.hidden = hide);
+                            session.saveRulers();
+                        }, anyRuler);
+                y += 18;
+                if (rulersOpen) {
+                    for (SavedRuler r : savedRulers) {
+                        if (y + rowH >= top && y <= bottom) {
+                            drawRulerRow(g, mx, my, lx, lw, top, bottom, y, rowH, r);
+                        }
+                        y += rowH;
+                    }
+                }
+            }
+
+            if (!hasMarkers && !hasRegions && !hasRulers) {
                 g.text(font, T.tr("list.empty"), lx + 12, y + 4, Paper.DISABLED, false);
             }
         }
@@ -2555,6 +2599,212 @@ public class MapScreen extends Screen {
         confirmText = text;
         confirmAction = action;
         overlay = Overlay.CONFIRM;
+    }
+
+    private void saveActiveRuler() {
+        if (ruler.size() < 2) {
+            return;
+        }
+        SavedRuler r = new SavedRuler();
+        r.dim = dim;
+        r.name = T.s("ruler.default_name", session.rulers(dim).size() + 1);
+        r.pts = flatten(ruler);
+        r.color = Paper.RED;
+        session.rulers(dim).add(r);
+        session.saveRulers();
+        ruler.clear();
+        tool = Tool.NONE;
+        Paper.pageTurn();
+        openRulerView(r);
+    }
+
+    private void openRulerView(SavedRuler r) {
+        closePanel();
+        selectedRuler = r;
+        selectedRulerId = r.id;
+    }
+
+    private void deleteSavedRuler(SavedRuler r) {
+        session.rulers(dim).remove(r);
+        session.saveRulers();
+        if (selectedRuler == r) {
+            selectedRuler = null;
+            selectedRulerId = null;
+        }
+        Paper.click();
+    }
+
+    private void drawRulerRow(GuiGraphicsExtractor g, int mx, int my, int lx, int lw, int top, int bottom, int y, int rowH, SavedRuler r) {
+        int rx = lx + 8;
+        int rw = lw - 16;
+        boolean sel = r.id.equals(selectedRulerId);
+        boolean hov = Paper.inside(mx, my, rx, y, rw, rowH - 2);
+        if (sel || hov) {
+            g.fill(rx, y, rx + rw, y + rowH - 2, sel ? Paper.a(Paper.GOLD, 0x44) : Paper.a(Paper.INK, 0x18));
+        }
+        g.fill(rx + 4, y + 6, rx + 12, y + 14, r.color);
+        g.outline(rx + 4, y + 6, 8, 8, Paper.INK);
+        String name = (r.name == null || r.name.isBlank()) ? T.s("ruler.default_name", 1) : r.name;
+        String len = Math.round(r.length()) + " " + T.s("ruler.unit");
+        int lwTxt = font.width(len);
+        g.text(font, font.plainSubstrByWidth(name, rw - lwTxt - 24), rx + 16, y + 6, r.hidden ? Paper.DISABLED : Paper.INK, false);
+        g.text(font, len, rx + rw - lwTxt - 4, y + 6, Paper.INK_SOFT, false);
+        int hy = Math.max(y, top);
+        int hh = Math.min(y + rowH - 2, bottom) - hy;
+        if (hh > 0) {
+            hit(rx, hy, rw, hh, () -> {
+                view.cx = (r.startX() + r.endX()) * 0.5;
+                view.cz = (r.startZ() + r.endZ()) * 0.5;
+                openRulerView(r);
+            });
+        }
+    }
+
+    private void drawRulerPanel(GuiGraphicsExtractor g, int mx, int my) {
+        SavedRuler r = selectedRuler;
+        if (r == null) {
+            return;
+        }
+        int pw = Math.min(200, Math.max(150, width / 4));
+        int px = width - pw - 8;
+        int py = 8;
+        int ph = Math.min(height - 16, 178);
+        Paper.panel(g, px, py, pw, ph);
+        int cx = px + pw - 18;
+        boolean hc = Paper.inside(mx, my, cx, py + 5, 13, 13);
+        Paper.iconButton(g, Paper.tool("close"), cx, py + 5, 13, hc, false);
+        hit(cx, py + 5, 13, 13, () -> {
+            selectedRuler = null;
+            selectedRulerId = null;
+        });
+
+        g.fill(px + 8, py + 8, px + 22, py + 22, r.color);
+        g.outline(px + 8, py + 8, 14, 14, Paper.INK);
+        hit(px + 8, py + 8, 14, 14, () -> {
+            int idx = 0;
+            for (int i = 0; i < COLORS.length; i++) {
+                if (COLORS[i] == r.color) {
+                    idx = i;
+                    break;
+                }
+            }
+            r.color = COLORS[(idx + 1) % COLORS.length];
+            session.saveRulers();
+        });
+        String title = (r.name == null || r.name.isBlank()) ? T.s("ruler.default_name", 1) : r.name;
+        g.text(font, font.plainSubstrByWidth(title, pw - 52), px + 27, py + 11, Paper.INK, false);
+
+        int y = py + 30;
+        g.text(font, T.tr("ruler.length_label", Math.round(r.length())), px + 8, y, Paper.INK_SOFT, false);
+        y += 12;
+        g.text(font, T.tr("ruler.points_label", r.pointCount()), px + 8, y, Paper.INK_SOFT, false);
+        y += 12;
+        g.text(font, T.tr("ruler.start_label", (int) Math.round(r.startX()), (int) Math.round(r.startZ())), px + 8, y, Paper.INK_SOFT, false);
+        y += 12;
+        g.text(font, T.tr("ruler.end_label", (int) Math.round(r.endX()), (int) Math.round(r.endZ())), px + 8, y, Paper.INK_SOFT, false);
+        y += 16;
+
+        // Screenshots row (attach file / count)
+        int shotCount = r.screenshots == null ? 0 : r.screenshots.size();
+        int bw = (pw - 20) / 2;
+        boolean hs = Paper.inside(mx, my, px + 8, y, bw, 16);
+        Paper.iconTextButton(g, font, Paper.tool("camera"), T.tr("ruler.shots", shotCount), px + 8, y, bw, 16, hs, false);
+        hit(px + 8, y, bw, 16, () -> {
+            if (r.screenshots == null) {
+                r.screenshots = new ArrayList<>();
+            }
+            Path start = Minecraft.getInstance().gameDirectory.toPath().resolve("screenshots");
+            FileDialogs.openImages(T.s("shots.dialog_title"), start, paths -> {
+                if (paths != null) {
+                    for (Path file : paths) {
+                        ImageCache.importImage(session.screenshotsDir(), file).thenAccept(saved -> {
+                            if (saved != null) {
+                                minecraft.execute(() -> {
+                                    r.screenshots.add(saved);
+                                    session.saveRulers();
+                                });
+                            }
+                        });
+                    }
+                    session.saveRulers();
+                }
+            });
+        });
+
+        boolean hh = Paper.inside(mx, my, px + 12 + bw, y, bw, 16);
+        Paper.iconTextButton(g, font, Paper.tool(r.hidden ? "eye" : "eye_off"),
+                T.tr(r.hidden ? "button.show" : "button.hide"), px + 12 + bw, y, bw, 16, hh, false);
+        hit(px + 12 + bw, y, bw, 16, () -> {
+            r.hidden = !r.hidden;
+            session.saveRulers();
+        });
+        y += 20;
+
+        boolean hf = Paper.inside(mx, my, px + 8, y, bw, 16);
+        Paper.iconTextButton(g, font, Paper.tool("target"), T.tr("button.focus"), px + 8, y, bw, 16, hf, false);
+        hit(px + 8, y, bw, 16, () -> {
+            view.cx = (r.startX() + r.endX()) * 0.5;
+            view.cz = (r.startZ() + r.endZ()) * 0.5;
+        });
+
+        boolean ht = Paper.inside(mx, my, px + 12 + bw, y, bw, 16);
+        Paper.iconTextButton(g, font, Paper.tool("arrow"), T.tr("button.teleport"), px + 12 + bw, y, bw, 16, ht, true);
+        hit(px + 12 + bw, y, bw, 16, () -> overlay = Overlay.RULER_TELEPORT);
+        y += 22;
+
+        boolean hd = Paper.inside(mx, my, px + 8, y, pw - 16, 16);
+        Paper.iconTextButton(g, font, Paper.tool("trash"), T.tr("button.delete"), px + 8, y, pw - 16, 16, hd, false);
+        hit(px + 8, y, pw - 16, 16, () -> deleteSavedRuler(r));
+    }
+
+    private void drawRulerTeleport(GuiGraphicsExtractor g, int mx, int my) {
+        SavedRuler r = selectedRuler;
+        if (r == null) {
+            overlay = Overlay.NONE;
+            return;
+        }
+        g.fill(0, 0, width, height, Paper.DIM);
+        int pw = Math.min(260, width - 20);
+        int ph = 98;
+        int px = (width - pw) / 2;
+        int py = (height - ph) / 2;
+        Paper.panel(g, px, py, pw, ph);
+        Paper.title(g, font, T.s("ruler.tp_title"), px + pw / 2, py + 10);
+
+        int bx = px + 12;
+        int bw = pw - 24;
+        int y = py + 28;
+        boolean h1 = Paper.inside(mx, my, bx, y, bw, 18);
+        Paper.iconTextButton(g, font, Paper.tool("arrow"), T.tr("ruler.tp_start"), bx, y, bw, 18, h1, true);
+        hit(bx, y, bw, 18, () -> {
+            int tx = (int) Math.round(r.startX());
+            int tz = (int) Math.round(r.startZ());
+            Marker tmp = new Marker();
+            tmp.dim = r.dim;
+            tmp.x = tx;
+            tmp.y = surfaceY(tx, tz);
+            tmp.z = tz;
+            teleportTo(tmp);
+            overlay = Overlay.NONE;
+        });
+        y += 22;
+        boolean h2 = Paper.inside(mx, my, bx, y, bw, 18);
+        Paper.iconTextButton(g, font, Paper.tool("arrow"), T.tr("ruler.tp_end"), bx, y, bw, 18, h2, true);
+        hit(bx, y, bw, 18, () -> {
+            int tx = (int) Math.round(r.endX());
+            int tz = (int) Math.round(r.endZ());
+            Marker tmp = new Marker();
+            tmp.dim = r.dim;
+            tmp.x = tx;
+            tmp.y = surfaceY(tx, tz);
+            tmp.z = tz;
+            teleportTo(tmp);
+            overlay = Overlay.NONE;
+        });
+        y += 22;
+        boolean h3 = Paper.inside(mx, my, bx, y, bw, 18);
+        Paper.iconTextButton(g, font, Paper.tool("close"), T.tr("ruler.tp_cancel"), bx, y, bw, 18, h3, false);
+        hit(bx, y, bw, 18, () -> overlay = Overlay.NONE);
     }
 
     private void drawConfirm(GuiGraphicsExtractor g, int mx, int my) {
@@ -4162,8 +4412,16 @@ public class MapScreen extends Screen {
                 if (region != null) {
                     openRegionView(region);
                     Paper.click();
-                } else if (panel != Panel.NONE) {
-                    closePanel();
+                } else {
+                    SavedRuler sr = view.savedRulerAt(session.rulers(dim), dim, mx, my, 8);
+                    if (sr != null) {
+                        openRulerView(sr);
+                        Paper.click();
+                    } else if (panel != Panel.NONE || selectedRuler != null) {
+                        closePanel();
+                        selectedRuler = null;
+                        selectedRulerId = null;
+                    }
                 }
             }
         } else if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
@@ -4228,6 +4486,12 @@ public class MapScreen extends Screen {
                 overlay = Overlay.NONE;
             } else if (shareCommentBox != null) {
                 shareCommentBox.keyPressed(e);
+            }
+            return true;
+        }
+        if (overlay == Overlay.RULER_TELEPORT) {
+            if (e.isEscape()) {
+                overlay = Overlay.NONE;
             }
             return true;
         }
@@ -4354,7 +4618,16 @@ public class MapScreen extends Screen {
             ruler.clear();
             return true;
         }
+        if ((key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER)
+                && tool == Tool.RULER && ruler.size() >= 2) {
+            saveActiveRuler();
+            return true;
+        }
         if (key == InputConstants.KEY_DELETE) {
+            if (selectedRuler != null) {
+                deleteSavedRuler(selectedRuler);
+                return true;
+            }
             if (selectedRegion != null) {
                 confirmDeleteRegion();
                 return true;

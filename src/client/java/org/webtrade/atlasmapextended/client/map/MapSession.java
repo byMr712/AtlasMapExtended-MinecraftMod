@@ -3,6 +3,7 @@ package org.webtrade.atlasmapextended.client.map;
 import org.webtrade.atlasmapextended.client.gui.T;
 import org.webtrade.atlasmapextended.client.data.Marker;
 import org.webtrade.atlasmapextended.client.data.Region;
+import org.webtrade.atlasmapextended.client.data.SavedRuler;
 import org.webtrade.atlasmapextended.client.data.Storage;
 import org.webtrade.atlasmapextended.client.data.Stroke;
 import org.webtrade.atlasmapextended.client.data.WorldMeta;
@@ -26,6 +27,7 @@ public class MapSession {
     public final List<Marker> markers;
     private final Map<String, List<Stroke>> strokes;
     private final Map<String, List<Region>> regions;
+    private final Map<String, List<SavedRuler>> rulers;
     private final Map<String, MapLayer> layers = new ConcurrentHashMap<>();
     boolean live;
 
@@ -37,6 +39,8 @@ public class MapSession {
         this.strokes.replaceAll((k, v) -> new ArrayList<>(v));
         this.regions = new HashMap<>(Storage.readJson(dir.resolve("regions.json"), Storage.REGION_MAP, Map.<String, List<Region>>of()));
         this.regions.replaceAll((k, v) -> new ArrayList<>(v));
+        this.rulers = new HashMap<>(Storage.readJson(dir.resolve("rulers.json"), Storage.RULER_MAP, Map.<String, List<SavedRuler>>of()));
+        this.rulers.replaceAll((k, v) -> new ArrayList<>(v));
         for (Marker m : markers) {
             if (m.screenshots == null) {
                 m.screenshots = new ArrayList<>();
@@ -98,6 +102,16 @@ public class MapSession {
     public List<Region> allRegions() {
         List<Region> out = new ArrayList<>();
         regions.values().forEach(out::addAll);
+        return out;
+    }
+
+    public List<SavedRuler> rulers(String dim) {
+        return rulers.computeIfAbsent(dim, k -> new ArrayList<>());
+    }
+
+    public List<SavedRuler> allRulers() {
+        List<SavedRuler> out = new ArrayList<>();
+        rulers.values().forEach(out::addAll);
         return out;
     }
 
@@ -171,6 +185,12 @@ public class MapSession {
         Map<String, List<Region>> copy = new HashMap<>();
         regions.forEach((k, v) -> copy.put(k, new ArrayList<>(v)));
         Storage.writeJsonAsync(dir.resolve("regions.json"), copy);
+    }
+
+    public void saveRulers() {
+        Map<String, List<SavedRuler>> copy = new HashMap<>();
+        rulers.forEach((k, v) -> copy.put(k, new ArrayList<>(v)));
+        Storage.writeJsonAsync(dir.resolve("rulers.json"), copy);
     }
 
     public void saveMeta() {

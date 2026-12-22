@@ -80,7 +80,7 @@ public class SettingsScreen extends Screen {
         int colW = twoCols ? (pw - 30) / 2 : pw - 20;
         int designH = 12 + 16 + 4 + 16 + 6
                 + font.split(T.tr("settings.death_markers_note"), colW).size() * 10 + 4 + 4 + 2 * ROW;
-        int optionsH = 12 + 4 * ROW + 4 + 12 + 3 * ROW + 24;
+        int optionsH = 12 + 5 * ROW + 4 + 12 + 3 * ROW + 24;
         int contentH = twoCols ? Math.max(designH, optionsH) : designH + 8 + optionsH;
         int ph = Math.min(height - 16, contentH + 54);
         int py = (height - ph) / 2;
@@ -362,6 +362,8 @@ public class SettingsScreen extends Screen {
         y = optionPair(g, mx, my, x, y, w, top, bottom,
                 T.tr("settings.coords", onOff(cfg.minimapCoords)), () -> cfg.minimapCoords = !cfg.minimapCoords,
                 T.tr("settings.mm_markers", onOff(cfg.minimapMarkers)), () -> cfg.minimapMarkers = !cfg.minimapMarkers);
+        y = option(g, mx, my, x, y, w, top, bottom,
+                T.tr("settings.mm_rulers", onOff(cfg.minimapRulers)), () -> cfg.minimapRulers = !cfg.minimapRulers);
         y += 4;
         section(g, T.s("settings.markers_section"), x, y, w);
         y += 12;
