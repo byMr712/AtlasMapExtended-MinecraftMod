@@ -95,7 +95,7 @@ public final class Paper {
             return;
         }
         String path = "/assets/" + source.getNamespace() + "/" + source.getPath();
-        try (java.io.InputStream in = open(source, path)) {
+        try (java.io.InputStream in = openResource(source)) {
             if (in == null) {
                 MISSING.add(texture);
                 LOG.warn("Missing texture {}", path);
@@ -111,12 +111,33 @@ public final class Paper {
         }
     }
 
-    private static java.io.InputStream open(Identifier source, String path) throws java.io.IOException {
-        var resource = Minecraft.getInstance().getResourceManager().getResource(source);
-        if (resource.isPresent()) {
-            return resource.get().open();
+    /**
+     * Opens an asset from active resource packs first, falling back to the mod jar.
+     * Keeps the mod dependency-free (no Fabric API resource-loader required).
+     */
+    public static java.io.InputStream openResource(Identifier id) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc != null && mc.getResourceManager() != null) {
+            java.util.Optional<net.minecraft.server.packs.resources.Resource> res = mc.getResourceManager().getResource(id);
+            if (res.isPresent()) {
+                try {
+                    return res.get().open();
+                } catch (java.io.IOException e) {
+                    LOG.warn("Failed to open resource pack texture {}", id, e);
+                }
+            }
         }
-        return Paper.class.getResourceAsStream(path);
+        return Paper.class.getResourceAsStream("/assets/" + id.getNamespace() + "/" + id.getPath());
+    }
+
+    /** Clears cached textures so resource pack reloads pick up overrides. */
+    public static void clearCache() {
+        net.minecraft.client.renderer.texture.TextureManager manager = Minecraft.getInstance().getTextureManager();
+        for (Identifier id : LOADED.keySet()) {
+            manager.release(id);
+        }
+        LOADED.clear();
+        MISSING.clear();
     }
 
     /** Frees a texture registered by this mod, so it can be loaded again later. */
