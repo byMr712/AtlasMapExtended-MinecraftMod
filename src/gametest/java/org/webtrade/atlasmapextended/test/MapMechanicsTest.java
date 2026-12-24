@@ -62,9 +62,60 @@ public class MapMechanicsTest implements FabricClientGameTest {
             ctx.runOnClient(mc -> liveMap());
             ctx.runOnClient(mc -> persistence());
             ctx.runOnClient(mc -> screenshots());
+            deathScreenshot(ctx, sp);
         }
 
         System.out.println("[AtlasMapExtended mechanics] " + checks + " checks passed");
+    }
+
+    private void deathScreenshot(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        int[] before = new int[1];
+        int[] origLimit = new int[1];
+        ctx.runOnClient(mc -> {
+            ModConfig cfg = ModConfig.get();
+            origLimit[0] = cfg.deathMarkers;
+            cfg.deathMarkers = 2;
+            MapSession s = MapManager.live();
+            check(s != null, "live session before death");
+            before[0] = (int) s.markers.stream().filter(m -> m.death).count();
+        });
+        sp.getServer().runCommand("gamemode survival @a");
+        ctx.waitTicks(5);
+        sp.getServer().runCommand("kill @a");
+
+        Marker[] created = new Marker[1];
+        for (int i = 0; i < 20; i++) {
+            ctx.waitTicks(5);
+            boolean done = ctx.computeOnClient(mc -> {
+                MapSession s = MapManager.live();
+                if (s == null) {
+                    return false;
+                }
+                List<Marker> deaths = s.markers.stream().filter(m -> m.death).toList();
+                if (deaths.size() <= before[0]) {
+                    return false;
+                }
+                Marker latest = deaths.get(deaths.size() - 1);
+                created[0] = latest;
+                return !latest.screenshots.isEmpty();
+            });
+            if (done) {
+                break;
+            }
+        }
+
+        ctx.runOnClient(mc -> {
+            ModConfig.get().deathMarkers = origLimit[0];
+            MapSession s = MapManager.live();
+            check(created[0] != null, "death marker created on kill");
+            check(!created[0].screenshots.isEmpty(),
+                    "death marker has screenshot attached (got " + created[0].screenshots.size() + ")");
+            Path shotFile = s.screenshotsDir().resolve(created[0].screenshots.get(0));
+            check(Files.exists(shotFile), "death screenshot file exists: " + shotFile);
+            s.markers.remove(created[0]);
+            s.saveMarkers();
+        });
+        sp.getServer().runCommand("gamemode creative @a");
     }
 
     private void check(boolean condition, String message) {
