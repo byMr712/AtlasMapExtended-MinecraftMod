@@ -398,5 +398,7 @@
   "atlasmapextended.settings.mm_markers_tip": "미니맵에 저장된 마커를 표시합니다.",
   "atlasmapextended.settings.mm_rulers_tip": "미니맵에 저장된 자를 표시합니다.",
   "atlasmapextended.settings.labels_tip": "세계 지도 아이콘 옆에 마커 이름을 표시합니다.",
-  "atlasmapextended.settings.world_markers_tip": "3D 게임 월드에 마커를 직접 표시합니다."
+  "atlasmapextended.settings.world_markers_tip": "3D 게임 월드에 마커를 직접 표시합니다.",
+  "atlasmapextended.map.server_play": "서버에서 플레이 중",
+  "atlasmapextended.map.realm_play": "Realms에서 플레이 중"
 }

@@ -398,5 +398,7 @@
   "atlasmapextended.settings.mm_markers_tip": "ミニマップに保存済みマーカーを表示。",
   "atlasmapextended.settings.mm_rulers_tip": "ミニマップに保存済み定規を表示。",
   "atlasmapextended.settings.labels_tip": "ワールドマップでアイコンの横に\nマーカー名を表示します。",
-  "atlasmapextended.settings.world_markers_tip": "3Dワールド内に直接マーカーを表示。"
+  "atlasmapextended.settings.world_markers_tip": "3Dワールド内に直接マーカーを表示。",
+  "atlasmapextended.map.server_play": "サーバーでプレイ中",
+  "atlasmapextended.map.realm_play": "Realms でプレイ中"
 }
