@@ -2277,7 +2277,7 @@ public class MapScreen extends Screen {
         Paper.inset(g, cx, y, 28, 28);
         Paper.markerIcon(g, m.icon, m.color, cx + 2, y + 2, 24, 255);
         int iconY = y;
-        hit(cx, y, 28, 28, () -> openIcons(m, iconY + 30), () -> openColors(m, m.icon));
+        hit(cx, y, 28, 28, () -> openIcons(m, iconY + 30), () -> openIcons(m, iconY + 30));
         List<FormattedCharSequence> nameLines = font.split(Component.literal(m.name.isEmpty() ? T.s("marker.unnamed") : m.name), cw - 36 - 10);
         int ny = y + (nameLines.size() > 1 ? 1 : 5);
         for (int i = 0; i < Math.min(2, nameLines.size()); i++) {
