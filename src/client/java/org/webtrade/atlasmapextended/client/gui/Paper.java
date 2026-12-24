@@ -375,6 +375,51 @@ public final class Paper {
         return mx >= x && my >= y && mx < x + w && my < y + h;
     }
 
+    public static void tooltip(GuiGraphicsExtractor g, Font font, Component text, int mx, int my, int screenW, int screenH) {
+        if (text == null) {
+            return;
+        }
+        String raw = text.getString();
+        if (raw.isEmpty()) {
+            return;
+        }
+        int maxTextW = Math.min(240, Math.max(120, screenW - 32));
+        java.util.List<net.minecraft.util.FormattedCharSequence> lines = new java.util.ArrayList<>();
+        for (String part : raw.split("\n", -1)) {
+            if (part.isEmpty()) {
+                lines.add(net.minecraft.util.FormattedCharSequence.EMPTY);
+            } else {
+                lines.addAll(font.split(Component.literal(part), maxTextW));
+            }
+        }
+        int inner = 0;
+        for (net.minecraft.util.FormattedCharSequence line : lines) {
+            int lw = font.width(line);
+            if (lw > inner) {
+                inner = lw;
+            }
+        }
+        int w = inner + 16;
+        int h = lines.size() * 10 + 10;
+        int px = mx + 14;
+        int py = my + 12;
+        if (px + w > screenW - 4) {
+            px = mx - w - 10;
+        }
+        if (py + h > screenH - 4) {
+            py = screenH - h - 4;
+        }
+        px = Math.max(4, px);
+        py = Math.max(4, py);
+        g.nextStratum();
+        panel(g, px, py, w, h);
+        int ty = py + 5;
+        for (net.minecraft.util.FormattedCharSequence line : lines) {
+            g.text(font, line, px + 8, ty, INK, false);
+            ty += 10;
+        }
+    }
+
     public static void click() {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
     }

@@ -388,5 +388,15 @@
   "atlasmapextended.map.search_realms": "Buscar em Realms...",
   "atlasmapextended.map.bind.success": "O mapa \"%s\" foi copiado e vinculado com sucesso!",
   "atlasmapextended.map.bind.markers_success": "Marcadores e regiões de \"%s\" copiados com sucesso!",
-  "atlasmapextended.sort.markers": "Por número de marcadores"
+  "atlasmapextended.sort.markers": "Por número de marcadores",
+  "atlasmapextended.settings.choose_design_tip": "Escolha um dos 8 temas visuais\npara o mapa, minimapa e menus.",
+  "atlasmapextended.settings.minimap_tip": "Mostra ou oculta o minimapa\nno canto da tela.",
+  "atlasmapextended.settings.size_tip": "Altera o tamanho do minimapa\nna tela.",
+  "atlasmapextended.settings.zoom_tip": "Altera o nível de zoom\ndo minimapa.",
+  "atlasmapextended.settings.corner_tip": "Move o minimapa para outro\ncanto da tela.",
+  "atlasmapextended.settings.coords_tip": "Mostra suas coordenadas X / Y / Z\nabaixo do minimapa.",
+  "atlasmapextended.settings.mm_markers_tip": "Mostrar marcadores salvos no minimapa.",
+  "atlasmapextended.settings.mm_rulers_tip": "Mostrar réguas salvas no minimapa.",
+  "atlasmapextended.settings.labels_tip": "Mostrar nomes dos marcadores ao lado\ndos ícones no mapa completo.",
+  "atlasmapextended.settings.world_markers_tip": "Mostrar marcadores diretamente\nno mundo 3D."
 }

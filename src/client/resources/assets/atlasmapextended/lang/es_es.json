@@ -388,5 +388,15 @@
   "atlasmapextended.map.search_realms": "Buscar reinos...",
   "atlasmapextended.map.bind.success": "¡Mapa “%s” copiado y encuadernado exitosamente!",
   "atlasmapextended.map.bind.markers_success": "¡Los marcadores y regiones de “%s” se copiaron correctamente!",
-  "atlasmapextended.sort.markers": "Por recuento de marcadores"
+  "atlasmapextended.sort.markers": "Por recuento de marcadores",
+  "atlasmapextended.settings.choose_design_tip": "Elige uno de los 8 temas visuales\npara el mapa, minimapa y menús.",
+  "atlasmapextended.settings.minimap_tip": "Muestra u oculta el minimapa\nen la esquina de la pantalla.",
+  "atlasmapextended.settings.size_tip": "Cambia el tamaño del minimapa\nen la pantalla.",
+  "atlasmapextended.settings.zoom_tip": "Cambia el nivel de zoom\ndel minimapa.",
+  "atlasmapextended.settings.corner_tip": "Mueve el minimapa a otra\nesquina de la pantalla.",
+  "atlasmapextended.settings.coords_tip": "Muestra tus coordenadas X / Y / Z\ndebajo del minimapa.",
+  "atlasmapextended.settings.mm_markers_tip": "Mostrar marcadores guardados en el minimapa.",
+  "atlasmapextended.settings.mm_rulers_tip": "Mostrar reglas guardadas en el minimapa.",
+  "atlasmapextended.settings.labels_tip": "Mostrar nombres de marcadores junto\na sus iconos en el mapa completo.",
+  "atlasmapextended.settings.world_markers_tip": "Mostrar marcadores directamente\nen el mundo 3D."
 }
