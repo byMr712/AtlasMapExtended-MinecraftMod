@@ -102,16 +102,36 @@ public final class T {
         return tr(key, args).getString();
     }
 
+    private static boolean isCisLanguage(String code) {
+        if (code == null) {
+            return false;
+        }
+        String c = code.toLowerCase(java.util.Locale.ROOT);
+        return c.startsWith("ru") || c.startsWith("uk") || c.startsWith("be")
+                || c.startsWith("kk") || c.startsWith("uz") || c.startsWith("az")
+                || c.startsWith("hy") || c.startsWith("ka") || c.startsWith("ky")
+                || c.startsWith("tg") || c.startsWith("tk") || c.startsWith("mo")
+                || c.startsWith("tt") || c.startsWith("ba") || c.startsWith("cv")
+                || c.startsWith("sah");
+    }
+
     /** Translations for the selected client language, injected into vanilla so key bindings are translated. */
     public static Map<String, String> clientTranslations(List<String> languageCodes) {
-        boolean russian = false;
+        Minecraft mc = Minecraft.getInstance();
+        net.minecraft.server.packs.resources.ResourceManager rm = mc == null ? null : mc.getResourceManager();
         for (String code : languageCodes) {
-            if (code.startsWith("ru") || code.startsWith("uk") || code.startsWith("be")) {
-                russian = true;
-                break;
+            if (code == null || code.isBlank()) {
+                continue;
+            }
+            String c = code.toLowerCase(java.util.Locale.ROOT);
+            if (rm != null && rm.getResource(Paper.id("lang/" + c + ".json")).isPresent()) {
+                return Map.of();
+            }
+            if (isCisLanguage(c)) {
+                return LANG_RU;
             }
         }
-        return russian ? LANG_RU : LANG_EN;
+        return LANG_EN;
     }
 
     public static String dimName(String dim) {
@@ -128,7 +148,7 @@ public final class T {
 
     private static int langIndex() {
         String lang = Minecraft.getInstance().options.languageCode;
-        return lang != null && (lang.startsWith("ru") || lang.startsWith("uk") || lang.startsWith("be")) ? 0 : 1;
+        return isCisLanguage(lang) ? 0 : 1;
     }
 
     public static String iconName(String icon) {
