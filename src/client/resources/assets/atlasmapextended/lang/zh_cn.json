@@ -398,5 +398,7 @@
   "atlasmapextended.settings.mm_markers_tip": "在小地图上显示已保存的标记。",
   "atlasmapextended.settings.mm_rulers_tip": "在小地图上显示已保存的标尺。",
   "atlasmapextended.settings.labels_tip": "在世界地图图标旁显示标记名称。",
-  "atlasmapextended.settings.world_markers_tip": "在 3D 游戏世界中直接显示标记。"
+  "atlasmapextended.settings.world_markers_tip": "在 3D 游戏世界中直接显示标记。",
+  "atlasmapextended.map.server_play": "服务器游玩",
+  "atlasmapextended.map.realm_play": "Realms 游玩"
 }

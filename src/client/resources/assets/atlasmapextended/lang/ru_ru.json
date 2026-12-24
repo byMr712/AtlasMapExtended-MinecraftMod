@@ -398,5 +398,7 @@
   "atlasmapextended.settings.mm_markers_tip": "Отображать сохранённые метки\nна мини-карте.",
   "atlasmapextended.settings.mm_rulers_tip": "Отображать сохранённые линейки\nна мини-карте.",
   "atlasmapextended.settings.labels_tip": "Показывать названия меток рядом\nс иконками на полной карте.",
-  "atlasmapextended.settings.world_markers_tip": "Показывать метки прямо в 3D-мире\nкак ориентиры сквозь блоки."
+  "atlasmapextended.settings.world_markers_tip": "Показывать метки прямо в 3D-мире\nкак ориентиры сквозь блоки.",
+  "atlasmapextended.map.server_play": "Игра на сервере",
+  "atlasmapextended.map.realm_play": "Игра в Realms"
 }
