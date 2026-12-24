@@ -388,5 +388,15 @@
   "atlasmapextended.map.search_realms": "Realms suchen...",
   "atlasmapextended.map.bind.success": "Karte „%s“ kopiert und gebunden!",
   "atlasmapextended.map.bind.markers_success": "Markierungen & Regionen von „%s“ kopiert!",
-  "atlasmapextended.sort.markers": "Nach Markierungsanzahl"
+  "atlasmapextended.sort.markers": "Nach Markierungsanzahl",
+  "atlasmapextended.settings.choose_design_tip": "Wähle eines von 8 Designs\nfür Karte, Minikarte und Menüs.",
+  "atlasmapextended.settings.minimap_tip": "Zeigt oder verbirgt die Minikarte\nin der Bildschirmecke.",
+  "atlasmapextended.settings.size_tip": "Ändert die Größe der Minikarte\nauf dem Bildschirm.",
+  "atlasmapextended.settings.zoom_tip": "Ändert die Zoomstufe\nder Minikarte.",
+  "atlasmapextended.settings.corner_tip": "Verschiebt die Minikarte in eine\nandere Bildschirmecke.",
+  "atlasmapextended.settings.coords_tip": "Zeigt deine X / Y / Z-Koordinaten\nunter der Minikarte an.",
+  "atlasmapextended.settings.mm_markers_tip": "Gespeicherte Markierungen auf der\nMinikarte anzeigen.",
+  "atlasmapextended.settings.mm_rulers_tip": "Gespeicherte Lineale auf der\nMinikarte anzeigen.",
+  "atlasmapextended.settings.labels_tip": "Markierungsnamen neben Symbolen\nauf der Weltkarte anzeigen.",
+  "atlasmapextended.settings.world_markers_tip": "Markierungen direkt in der\n3D-Spielwelt anzeigen."
 }
