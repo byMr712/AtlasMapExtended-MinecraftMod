@@ -30,6 +30,11 @@ public class SettingsScreen extends Screen {
     private Component confirmMessage;
     private int pendingDeathMarkers;
     private Component tooltip;
+    private String hoveredTipKey;
+    private long hoveredTipSince;
+    private Component pendingTooltip;
+    private String nextTipKey;
+    private Component nextTooltip;
     private double scroll;
     private int maxScroll;
 
@@ -68,6 +73,8 @@ public class SettingsScreen extends Screen {
         hits.clear();
         popupHits.clear();
         tooltip = null;
+        nextTipKey = null;
+        nextTooltip = null;
         g.fill(0, 0, width, height, Paper.DIM);
 
         int pw = Math.min(width - 16, 430);
@@ -115,23 +122,41 @@ public class SettingsScreen extends Screen {
         Paper.iconTextButton(g, font, Paper.tool("check"), T.tr("button.done"), bx, by, bw, 16, hd, true);
         hit(bx, by, bw, 16, this::done);
 
-        if (tooltip != null) {
-            String tip = tooltip.getString();
-            if (tip.indexOf('\n') >= 0) {
-                List<Component> lines = new ArrayList<>();
-                for (String line : tip.split("\n", -1)) {
-                    lines.add(Component.literal(line));
-                }
-                g.setComponentTooltipForNextFrame(font, lines, mx, my);
-            } else {
-                g.setTooltipForNextFrame(font, tooltip, mx, my);
-            }
-        }
         if (themePopup) {
             drawThemePopup(g, mx, my);
         }
         if (confirmAction != null) {
             drawConfirmPopup(g, mx, my);
+        }
+        updateTooltip();
+        if (tooltip != null && !themePopup && confirmAction == null) {
+            Paper.tooltip(g, font, tooltip, mx, my, width, height);
+        }
+    }
+
+    private void tip(String key, int mx, int my, int x, int y, int w, int h, int top, int bottom) {
+        if (!themePopup && confirmAction == null && Paper.inside(mx, my, x, y, w, h) && my >= top && my < bottom) {
+            nextTipKey = key;
+            nextTooltip = T.tr(key);
+        }
+    }
+
+    private void updateTooltip() {
+        if (nextTipKey == null || themePopup || confirmAction != null) {
+            hoveredTipKey = null;
+            pendingTooltip = null;
+            tooltip = null;
+            return;
+        }
+        if (!nextTipKey.equals(hoveredTipKey)) {
+            hoveredTipKey = nextTipKey;
+            pendingTooltip = nextTooltip;
+            hoveredTipSince = System.currentTimeMillis();
+            tooltip = null;
+            return;
+        }
+        if (System.currentTimeMillis() - hoveredTipSince >= 500L) {
+            tooltip = pendingTooltip;
         }
     }
 
@@ -189,15 +214,15 @@ public class SettingsScreen extends Screen {
     private void drawDesign(GuiGraphics g, int mx, int my, int x, int y, int w, int top, int bottom) {
         section(g, T.s("settings.design"), x, y, w);
         y += 12;
+        int designY = y;
         y = option(g, mx, my, x, y, w, top, bottom, T.tr("settings.choose_design"),
                 () -> themePopup = true);
+        tip("settings.choose_design_tip", mx, my, x, designY, w, 16, top, bottom);
         int deathY = y;
         y = option(g, mx, my, x, y, w, top, bottom,
                 T.tr("settings.death_markers", deathLabel(pendingDeathMarkers)),
                 () -> pendingDeathMarkers = (pendingDeathMarkers + 1) % 5);
-        if (!themePopup && confirmAction == null && Paper.inside(mx, my, x, deathY, w, 16) && my >= top && my < bottom) {
-            tooltip = T.tr("settings.death_markers_tip");
-        }
+        tip("settings.death_markers_tip", mx, my, x, deathY, w, 16, top, bottom);
         for (FormattedCharSequence l : font.split(T.tr("settings.death_markers_note"), w)) {
             g.drawString(font, l, x, y + 1, Paper.HINT, false);
             y += 10;
@@ -208,17 +233,13 @@ public class SettingsScreen extends Screen {
                 T.tr("settings.custom_map_style", onOff(cfg.customMapStyle)),
                 () -> toggleExperimental(cfg.customMapStyle, "settings.custom_map_style_warning",
                         () -> cfg.customMapStyle = !cfg.customMapStyle));
-        if (!themePopup && confirmAction == null && Paper.inside(mx, my, x, styleY, w, 16) && my >= top && my < bottom) {
-            tooltip = T.tr("settings.custom_map_style_tip");
-        }
+        tip("settings.custom_map_style_tip", mx, my, x, styleY, w, 16, top, bottom);
         int framedY = y;
         y = option(g, mx, my, x, y, w, top, bottom,
                 T.tr("settings.framed_maps_3d", onOff(cfg.framedMaps3D)),
                 () -> toggleExperimental(cfg.framedMaps3D, "settings.framed_maps_3d_warning",
                         () -> cfg.framedMaps3D = !cfg.framedMaps3D));
-        if (!themePopup && confirmAction == null && Paper.inside(mx, my, x, framedY, w, 16) && my >= top && my < bottom) {
-            tooltip = T.tr("settings.framed_maps_3d_tip");
-        }
+        tip("settings.framed_maps_3d_tip", mx, my, x, framedY, w, 16, top, bottom);
     }
     private void drawThemePopup(GuiGraphics g, int mx, int my) {
 
@@ -349,21 +370,40 @@ public class SettingsScreen extends Screen {
         String[] corners = {"corner.tr", "corner.tl", "corner.br", "corner.bl"};
         section(g, T.s("settings.minimap_section"), x, y, w);
         y += 12;
+        int half = (w - 4) / 2;
+        int rightX = x + half + 4;
+        int rightW = w - half - 4;
+        int mmY = y;
         y = option(g, mx, my, x, y, w, top, bottom, T.tr("settings.minimap", onOff(cfg.minimapEnabled)), () -> cfg.minimapEnabled = !cfg.minimapEnabled);
+        tip("settings.minimap_tip", mx, my, x, mmY, w, 16, top, bottom);
+        int sizeY = y;
         y = optionPair(g, mx, my, x, y, w, top, bottom,
                 T.tr("settings.size", cfg.minimapSize()), () -> cfg.minimapSizeIndex = (cfg.minimapSizeIndex + 1) % ModConfig.MINIMAP_SIZES.length,
                 T.tr("settings.zoom", fmtZoom(cfg.minimapZoom())), () -> cfg.minimapZoomIndex = (cfg.minimapZoomIndex + 1) % ModConfig.MINIMAP_ZOOMS.length);
+        tip("settings.size_tip", mx, my, x, sizeY, half, 16, top, bottom);
+        tip("settings.zoom_tip", mx, my, rightX, sizeY, rightW, 16, top, bottom);
+        int cornerY = y;
         y = option(g, mx, my, x, y, w, top, bottom, T.tr("settings.corner", T.tr(corners[cfg.minimapCorner])), () -> cfg.minimapCorner = (cfg.minimapCorner + 1) % 4);
+        tip("settings.corner_tip", mx, my, x, cornerY, w, 16, top, bottom);
+        int coordsY = y;
         y = optionPair(g, mx, my, x, y, w, top, bottom,
                 T.tr("settings.coords", onOff(cfg.minimapCoords)), () -> cfg.minimapCoords = !cfg.minimapCoords,
                 T.tr("settings.mm_markers", onOff(cfg.minimapMarkers)), () -> cfg.minimapMarkers = !cfg.minimapMarkers);
+        tip("settings.coords_tip", mx, my, x, coordsY, half, 16, top, bottom);
+        tip("settings.mm_markers_tip", mx, my, rightX, coordsY, rightW, 16, top, bottom);
+        int rulersY = y;
         y = option(g, mx, my, x, y, w, top, bottom,
                 T.tr("settings.mm_rulers", onOff(cfg.minimapRulers)), () -> cfg.minimapRulers = !cfg.minimapRulers);
+        tip("settings.mm_rulers_tip", mx, my, x, rulersY, w, 16, top, bottom);
         y += 4;
         section(g, T.s("settings.markers_section"), x, y, w);
         y += 12;
+        int labelsY = y;
         y = option(g, mx, my, x, y, w, top, bottom, T.tr("settings.labels", onOff(cfg.markerLabels)), () -> cfg.markerLabels = !cfg.markerLabels);
+        tip("settings.labels_tip", mx, my, x, labelsY, w, 16, top, bottom);
+        int worldY = y;
         y = option(g, mx, my, x, y, w, top, bottom, T.tr("settings.world_markers", onOff(cfg.worldMarkers)), () -> cfg.worldMarkers = !cfg.worldMarkers);
+        tip("settings.world_markers_tip", mx, my, x, worldY, w, 16, top, bottom);
         for (FormattedCharSequence l : font.split(T.tr("settings.teleport_note"), w)) {
             g.drawString(font, l, x, y + 1, Paper.HINT, false);
             y += 10;
