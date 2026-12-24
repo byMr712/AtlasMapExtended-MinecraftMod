@@ -296,7 +296,7 @@ public class MapMechanicsTest implements FabricClientGameTest {
         check(labels.regionLabelAt(font, both, "minecraft:overworld", null, 130, 130) == offset,
                 "label test: the offset name is clickable");
         // zoomed out only the selected region keeps its label, so only that one is clickable
-        labels.zoom = 0.4f;
+        labels.zoom = 0.25f;
         check(labels.regionLabelAt(font, both, "minecraft:overworld", null, 100, 100) == null,
                 "label test: hidden names are not clickable");
         check(labels.regionLabelAt(font, both, "minecraft:overworld", big.id, 100, 100) == big,
