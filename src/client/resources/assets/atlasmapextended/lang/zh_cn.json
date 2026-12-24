@@ -388,5 +388,15 @@
   "atlasmapextended.map.search_realms": "搜索 Realms...",
   "atlasmapextended.map.bind.success": "地图“%s”已复制并绑定！",
   "atlasmapextended.map.bind.markers_success": "已从“%s”复制标记和区域！",
-  "atlasmapextended.sort.markers": "按标记数量"
+  "atlasmapextended.sort.markers": "按标记数量",
+  "atlasmapextended.settings.choose_design_tip": "为地图、小地图和菜单\n选择 8 种界面主题之一。",
+  "atlasmapextended.settings.minimap_tip": "在屏幕角落显示或隐藏小地图。",
+  "atlasmapextended.settings.size_tip": "调整屏幕上小地图的大小。",
+  "atlasmapextended.settings.zoom_tip": "调整小地图的缩放级别。",
+  "atlasmapextended.settings.corner_tip": "将小地图移动到另一个屏幕角落。",
+  "atlasmapextended.settings.coords_tip": "在小地图下方显示 X / Y / Z 坐标。",
+  "atlasmapextended.settings.mm_markers_tip": "在小地图上显示已保存的标记。",
+  "atlasmapextended.settings.mm_rulers_tip": "在小地图上显示已保存的标尺。",
+  "atlasmapextended.settings.labels_tip": "在世界地图图标旁显示标记名称。",
+  "atlasmapextended.settings.world_markers_tip": "在 3D 游戏世界中直接显示标记。"
 }

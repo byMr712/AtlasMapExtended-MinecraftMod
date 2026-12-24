@@ -388,5 +388,15 @@
   "atlasmapextended.map.search_realms": "Rechercher des Realms...",
   "atlasmapextended.map.bind.success": "Carte « %s » copiée et liée !",
   "atlasmapextended.map.bind.markers_success": "Marqueurs et régions de « %s » copiés !",
-  "atlasmapextended.sort.markers": "Par nombre de marqueurs"
+  "atlasmapextended.sort.markers": "Par nombre de marqueurs",
+  "atlasmapextended.settings.choose_design_tip": "Choisissez l’un des 8 thèmes\npour la carte, la minicarte et les menus.",
+  "atlasmapextended.settings.minimap_tip": "Affiche ou masque la minicarte\ndans le coin de l’écran.",
+  "atlasmapextended.settings.size_tip": "Modifie la taille de la minicarte\nà l’écran.",
+  "atlasmapextended.settings.zoom_tip": "Modifie le niveau de zoom\nde la minicarte.",
+  "atlasmapextended.settings.corner_tip": "Déplace la minicarte dans un autre\ncoin de l’écran.",
+  "atlasmapextended.settings.coords_tip": "Affiche vos coordonnées X / Y / Z\nsous la minicarte.",
+  "atlasmapextended.settings.mm_markers_tip": "Afficher les marqueurs sur la minicarte.",
+  "atlasmapextended.settings.mm_rulers_tip": "Afficher les règles sur la minicarte.",
+  "atlasmapextended.settings.labels_tip": "Afficher les noms des marqueurs\nsur la carte complète.",
+  "atlasmapextended.settings.world_markers_tip": "Afficher les marqueurs directement\ndans le monde 3D."
 }
