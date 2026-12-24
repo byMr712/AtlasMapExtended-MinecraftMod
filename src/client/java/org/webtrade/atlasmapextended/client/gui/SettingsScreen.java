@@ -230,7 +230,7 @@ public class SettingsScreen extends Screen {
         g.fill(0, 0, width, height, Paper.DIM);
         int pw = Math.min(width - 16, 430);
         int rows = (Theme.ALL.size() + 1) / 2;
-        int ph = Math.min(height - 16, 12 + rows * (TILE_H + 4) + 40);
+        int ph = Math.min(height - 16, 12 + rows * (TILE_H + 4) + 58);
         int px = (width - pw) / 2;
         int py = (height - ph) / 2;
         Paper.panel(g, px, py, pw, ph);
@@ -270,6 +270,12 @@ public class SettingsScreen extends Screen {
                 themePopup = false;
             });
         }
+        int bw = 100;
+        int bx = px + (pw - bw) / 2;
+        int by = py + ph - 22;
+        boolean hd = Paper.inside(mx, my, bx, by, bw, 16);
+        Paper.iconTextButton(g, font, Paper.tool("check"), T.tr("button.done"), bx, by, bw, 16, hd, true);
+        popupHit(bx, by, bw, 16, () -> themePopup = false);
     }
     private void done() {
         if (pendingDeathMarkers != cfg.deathMarkers) {
