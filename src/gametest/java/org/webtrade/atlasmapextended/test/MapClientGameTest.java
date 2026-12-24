@@ -365,7 +365,7 @@ public class MapClientGameTest implements FabricClientGameTest {
         int pw = Math.min(w - 16, 430);
         int px = (w - pw) / 2;
         int rows = (Theme.ALL.size() + 1) / 2;
-        int ph = Math.min(h - 16, 12 + rows * (32 + 4) + 40);
+        int ph = Math.min(h - 16, 12 + rows * (32 + 4) + 58);
         int py = (h - ph) / 2;
         int x = px + 10;
         int tw = (pw - 20 - 4) / 2;
