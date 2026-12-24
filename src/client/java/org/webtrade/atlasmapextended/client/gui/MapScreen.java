@@ -749,7 +749,7 @@ public class MapScreen extends Screen {
 
     /** Shows the biome plaque after the cursor rests on the same spot for two seconds. */
     private void updateBiomeHover(double mx, double my) {
-        if (overlay != Overlay.NONE || regionDrawing || tool != Tool.NONE || !mouseOverMap(mx, my)) {
+        if (overlay != Overlay.NONE || regionDrawing || tool != Tool.NONE || dragging || !mouseOverMap(mx, my)) {
             resetBiomeHover();
             return;
         }
@@ -1212,7 +1212,10 @@ public class MapScreen extends Screen {
 
     private void drawTitle(GuiGraphicsExtractor g) {
         int avail = freeRight() - freeLeft();
-        String t = font.plainSubstrByWidth(session.meta.name + "  ·  " + T.dimName(dim), Math.max(20, avail - 40));
+        String worldTitle = session.meta.isRealm() ? T.s("map.realm_play")
+                : session.meta.isServer() ? T.s("map.server_play")
+                : session.meta.name;
+        String t = font.plainSubstrByWidth(worldTitle + "  ·  " + T.dimName(dim), Math.max(20, avail - 40));
         int w = font.width(t) + 30;
         if (w > avail) {
             return;
