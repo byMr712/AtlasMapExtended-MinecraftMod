@@ -374,7 +374,7 @@ public class MapView {
                 Paper.outline(g, ix - pad, iy - pad, s + pad * 2, s + pad * 2, selected ? Paper.GOLD : Paper.INK_SOFT);
             }
             Paper.markerIcon(g, m.icon, m.color, ix, iy, s, outside ? 0xB0 : 0xFF);
-            if (labels && !outside && (zoom >= 1.5f || selected || hovered) && !m.name.isEmpty()) {
+            if (labels && !outside && (zoom >= 0.75f || selected || hovered) && !m.name.isEmpty()) {
                 String name = font.plainSubstrByWidth(m.name, 120);
                 int tw = font.width(name);
                 int tx = Math.round(px - tw / 2f);
@@ -416,16 +416,58 @@ public class MapView {
                 continue;
             }
             boolean sel = selectedId != null && selectedId.equals(r.id);
-            float lw = Math.max(1f, (sel ? 2.6f : 1.8f) * widthScale);
+            float lw = Math.max(1f, (sel ? 2.6f : 2.0f) * widthScale);
+            float dash = Math.max(2f, 5f * widthScale);
             for (int i = 2; i + 1 < r.pts.length; i += 2) {
-                seg(g, r.pts[i - 2], r.pts[i - 1], r.pts[i], r.pts[i + 1], lw, r.color);
+                float x1 = sx(r.pts[i - 2]);
+                float y1 = sy(r.pts[i - 1]);
+                float x2 = sx(r.pts[i]);
+                float y2 = sy(r.pts[i + 1]);
+                if (Math.max(x1, x2) < x - 20 || Math.min(x1, x2) > x + w + 20
+                        || Math.max(y1, y2) < y - 20 || Math.min(y1, y2) > y + h + 20) {
+                    continue;
+                }
+                Paper.dashedLine(g, x1, y1, x2, y2, lw, r.color, dash);
             }
+            boolean bigMap = widthScale >= 1f;
+            float outer = bigMap ? (sel ? 8f : 7f) : 9f;
+            float inner = bigMap ? (sel ? 5f : 4f) : 6f;
             for (int i = 0; i + 1 < r.pts.length; i += 2) {
-                int px = Math.round(sx(r.pts[i]));
-                int py = Math.round(sy(r.pts[i + 1]));
-                int d = sel ? 3 : 2;
-                g.fill(px - d, py - d, px + d + 1, py + d + 1, Paper.INK);
-                g.fill(px - d + 1, py - d + 1, px + d, py + d, Paper.CREAM);
+                float px = sx(r.pts[i]);
+                float py = sy(r.pts[i + 1]);
+                Paper.dot(g, px, py, outer, Paper.INK);
+                Paper.dot(g, px, py, inner, Paper.GOLD_LIGHT);
+            }
+            if (bigMap) {
+                for (int i = 2; i + 1 < r.pts.length; i += 2) {
+                    double wx1 = r.pts[i - 2], wz1 = r.pts[i - 1];
+                    double wx2 = r.pts[i], wz2 = r.pts[i + 1];
+                    float x1 = sx(wx1), y1 = sy(wz1);
+                    float x2 = sx(wx2), y2 = sy(wz2);
+                    float dx = x2 - x1, dy = y2 - y1;
+                    float segPx = (float) Math.hypot(dx, dy);
+                    double lenBlocks = Math.hypot(wx2 - wx1, wz2 - wz1);
+                    String lbl = Math.round(lenBlocks) + " " + T.s("ruler.unit");
+                    int tw = font.width(lbl);
+                    int boxW = tw + 6;
+                    if (segPx < boxW + 4) {
+                        continue;
+                    }
+                    float[] clip = clipSegment(x1, y1, x2, y2, x, y, x + w, y + h);
+                    if (clip == null) {
+                        continue;
+                    }
+                    float visPx = segPx * (clip[1] - clip[0]);
+                    if (visPx < boxW + 4) {
+                        continue;
+                    }
+                    float tm = (clip[0] + clip[1]) * 0.5f;
+                    int lx = Math.round(x1 + dx * tm - tw / 2f);
+                    int ly = Math.round(y1 + dy * tm - 5f);
+                    g.fill(lx - 3, ly - 2, lx + tw + 3, ly + 10, Paper.a(Paper.CREAM, 0xE0));
+                    Paper.outline(g, lx - 3, ly - 2, boxW, 12, r.color);
+                    g.drawString(font, lbl, lx, ly, Paper.INK, false);
+                }
             }
             if (showLabels) {
                 double midX = (r.startX() + r.endX()) * 0.5;
@@ -436,10 +478,38 @@ public class MapView {
                 int lx = Math.round(sx(midX));
                 int ly = Math.round(sy(midZ)) - 10;
                 int tw = font.width(label);
-                g.fill(lx - tw / 2 - 2, ly - 1, lx + tw / 2 + 2, ly + 9, Paper.a(Paper.CREAM, 0xCC));
-                g.drawString(font, label, lx - tw / 2, ly, sel ? r.color : Paper.INK, false);
+                g.fill(lx - tw / 2 - 3, ly - 2, lx + tw / 2 + 3, ly + 10, Paper.a(Paper.CREAM, 0xE0));
+                Paper.outline(g, lx - tw / 2 - 3, ly - 2, tw + 6, 12, r.color);
+                g.drawString(font, label, lx - tw / 2, ly, Paper.INK, false);
             }
         }
+    }
+
+    /** Liang-Barsky clip returning [t0, t1] inside the rect, or null if fully outside. */
+    private static float[] clipSegment(float x1, float y1, float x2, float y2, float minX, float minY, float maxX, float maxY) {
+        float dx = x2 - x1;
+        float dy = y2 - y1;
+        float t0 = 0f;
+        float t1 = 1f;
+        float[] p = {-dx, dx, -dy, dy};
+        float[] q = {x1 - minX, maxX - x1, y1 - minY, maxY - y1};
+        for (int i = 0; i < 4; i++) {
+            if (p[i] == 0f) {
+                if (q[i] < 0f) {
+                    return null;
+                }
+            } else {
+                float t = q[i] / p[i];
+                if (p[i] < 0f) {
+                    if (t > t1) return null;
+                    if (t > t0) t0 = t;
+                } else {
+                    if (t < t0) return null;
+                    if (t < t1) t1 = t;
+                }
+            }
+        }
+        return new float[]{t0, t1};
     }
 
     public SavedRuler savedRulerAt(List<SavedRuler> rulers, String dim, double mx, double my, double maxDist) {
@@ -934,7 +1004,7 @@ public class MapView {
 
     /** Draws only the region names, so drawings never cover them. */
     public void drawRegionLabels(GuiGraphics g, Font font, List<Region> regions, String dim, String selectedId) {
-        if (zoom < 0.5f) {
+        if (zoom <= 0.25f) {
             for (Region r : regions) {
                 if (r.hidden || !r.dim.equals(dim) || r.name.isBlank() || r.pointCount() < 3
                         || selectedId == null || !r.id.equals(selectedId)) {
@@ -995,7 +1065,7 @@ public class MapView {
                 continue;
             }
             // when zoomed out only the selected region keeps its name on screen
-            if (zoom < 0.5f && (selectedId == null || !r.id.equals(selectedId))) {
+            if (zoom <= 0.25f && (selectedId == null || !r.id.equals(selectedId))) {
                 continue;
             }
             double[] b = r.bounds();
