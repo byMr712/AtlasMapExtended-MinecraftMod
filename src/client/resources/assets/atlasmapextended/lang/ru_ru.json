@@ -381,5 +381,15 @@
   "atlasmapextended.map.search_realms": "Поиск Realms...",
   "atlasmapextended.map.bind.success": "Карта «%s» успешно скопирована и привязана!",
   "atlasmapextended.map.bind.markers_success": "Метки и регионы из «%s» успешно скопированы!",
-  "atlasmapextended.sort.markers": "По количеству меток"
+  "atlasmapextended.sort.markers": "По количеству меток",
+  "atlasmapextended.settings.choose_design_tip": "Выбор одной из 8 тем оформления\nдля карты, мини-карты и всех меню.",
+  "atlasmapextended.settings.minimap_tip": "Показывает или скрывает мини-карту\nв углу экрана.",
+  "atlasmapextended.settings.size_tip": "Меняет размер мини-карты\nна экране.",
+  "atlasmapextended.settings.zoom_tip": "Меняет масштаб (приближение)\nмини-карты.",
+  "atlasmapextended.settings.corner_tip": "Переносит мини-карту в другой\nугол экрана.",
+  "atlasmapextended.settings.coords_tip": "Показывает ваши координаты\nX / Y / Z под мини-картой.",
+  "atlasmapextended.settings.mm_markers_tip": "Отображать сохранённые метки\nна мини-карте.",
+  "atlasmapextended.settings.mm_rulers_tip": "Отображать сохранённые линейки\nна мини-карте.",
+  "atlasmapextended.settings.labels_tip": "Показывать названия меток рядом\nс иконками на полной карте.",
+  "atlasmapextended.settings.world_markers_tip": "Показывать метки прямо в 3D-мире\nкак ориентиры сквозь блоки."
 }
