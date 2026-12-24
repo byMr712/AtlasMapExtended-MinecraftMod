@@ -423,15 +423,13 @@ public final class Paper {
         }
         px = Math.max(4, px);
         py = Math.max(4, py);
-        g.pose().pushPose();
-        g.pose().translate(0, 0, 400);
+        g.nextStratum();
         panel(g, px, py, w, h);
         int ty = py + 5;
         for (net.minecraft.util.FormattedCharSequence line : lines) {
             g.drawString(font, line, px + 8, ty, INK, false);
             ty += 10;
         }
-        g.pose().popPose();
     }
 
 
