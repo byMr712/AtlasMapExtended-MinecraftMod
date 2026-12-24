@@ -22,6 +22,9 @@ public final class ModLanguage extends Language {
 
     @Override
     public String getOrDefault(String key, String fallback) {
+        if (delegate.has(key)) {
+            return delegate.getOrDefault(key, fallback);
+        }
         String value = extra.get(key);
         return value != null ? value : delegate.getOrDefault(key, fallback);
     }
