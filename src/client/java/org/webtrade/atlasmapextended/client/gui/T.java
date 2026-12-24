@@ -80,7 +80,10 @@ public final class T {
 
     public static MutableComponent tr(String key, Object... args) {
         String full = "atlasmapextended." + key;
-        String pattern = (langIndex() == 0 ? LANG_RU : LANG_EN).get(full);
+        net.minecraft.locale.Language lang = net.minecraft.locale.Language.getInstance();
+        String pattern = (lang != null && lang.has(full))
+                ? lang.getOrDefault(full)
+                : (langIndex() == 0 ? LANG_RU : LANG_EN).get(full);
         if (pattern == null) {
             return Component.translatable(full, args);
         }
@@ -102,16 +105,27 @@ public final class T {
         return tr(key, args).getString();
     }
 
-    /** Translations for the selected client language, injected into vanilla so key bindings are translated. */
+    private static boolean isCisLanguage(String code) {
+        if (code == null) {
+            return false;
+        }
+        String c = code.toLowerCase(java.util.Locale.ROOT);
+        return c.startsWith("ru") || c.startsWith("uk") || c.startsWith("be")
+                || c.startsWith("kk") || c.startsWith("uz") || c.startsWith("az")
+                || c.startsWith("hy") || c.startsWith("ka") || c.startsWith("ky")
+                || c.startsWith("tg") || c.startsWith("tk") || c.startsWith("mo")
+                || c.startsWith("tt") || c.startsWith("ba") || c.startsWith("cv")
+                || c.startsWith("sah");
+    }
+
+    /** Fallback translations for the selected client language when a key is missing from loaded lang files. */
     public static Map<String, String> clientTranslations(List<String> languageCodes) {
-        boolean russian = false;
         for (String code : languageCodes) {
-            if (code.startsWith("ru") || code.startsWith("uk") || code.startsWith("be")) {
-                russian = true;
-                break;
+            if (isCisLanguage(code)) {
+                return LANG_RU;
             }
         }
-        return russian ? LANG_RU : LANG_EN;
+        return LANG_EN;
     }
 
     public static String dimName(String dim) {
@@ -128,7 +142,7 @@ public final class T {
 
     private static int langIndex() {
         String lang = Minecraft.getInstance().options.languageCode;
-        return lang != null && (lang.startsWith("ru") || lang.startsWith("uk") || lang.startsWith("be")) ? 0 : 1;
+        return isCisLanguage(lang) ? 0 : 1;
     }
 
     public static String iconName(String icon) {
