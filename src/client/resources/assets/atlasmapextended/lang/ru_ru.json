@@ -154,7 +154,7 @@
   "atlasmapextended.settings.corner": "Угол: %s",
   "atlasmapextended.settings.coords": "Координаты: %s",
   "atlasmapextended.settings.mm_markers": "Метки: %s",
-  "atlasmapextended.settings.mm_rulers": "Показывать линейку на мини-карте: %s",
+  "atlasmapextended.settings.mm_rulers": "Линейка на мини-карте: %s",
   "atlasmapextended.list.rulers_section": "Линейки (%s)",
   "atlasmapextended.list.section.rulers": "Линейки",
   "atlasmapextended.ruler.default_name": "Линейка %s",

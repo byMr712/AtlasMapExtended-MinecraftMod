@@ -414,16 +414,26 @@ public class MapView {
                 continue;
             }
             boolean sel = selectedId != null && selectedId.equals(r.id);
-            float lw = Math.max(1f, (sel ? 2.6f : 1.8f) * widthScale);
+            float lw = Math.max(1f, (sel ? 2.6f : 2.0f) * widthScale);
+            float dash = Math.max(2f, 5f * widthScale);
             for (int i = 2; i + 1 < r.pts.length; i += 2) {
-                seg(g, r.pts[i - 2], r.pts[i - 1], r.pts[i], r.pts[i + 1], lw, r.color);
+                float x1 = sx(r.pts[i - 2]);
+                float y1 = sy(r.pts[i - 1]);
+                float x2 = sx(r.pts[i]);
+                float y2 = sy(r.pts[i + 1]);
+                if (Math.max(x1, x2) < x - 20 || Math.min(x1, x2) > x + w + 20
+                        || Math.max(y1, y2) < y - 20 || Math.min(y1, y2) > y + h + 20) {
+                    continue;
+                }
+                Paper.dashedLine(g, x1, y1, x2, y2, lw, r.color, dash);
             }
+            float outer = showLabels ? (sel ? 8f : 7f) : Math.max(3f, 5f * widthScale);
+            float inner = showLabels ? (sel ? 5f : 4f) : Math.max(1.5f, 3f * widthScale);
             for (int i = 0; i + 1 < r.pts.length; i += 2) {
-                int px = Math.round(sx(r.pts[i]));
-                int py = Math.round(sy(r.pts[i + 1]));
-                int d = sel ? 3 : 2;
-                g.fill(px - d, py - d, px + d + 1, py + d + 1, Paper.INK);
-                g.fill(px - d + 1, py - d + 1, px + d, py + d, Paper.CREAM);
+                float px = sx(r.pts[i]);
+                float py = sy(r.pts[i + 1]);
+                Paper.dot(g, px, py, outer, Paper.INK);
+                Paper.dot(g, px, py, inner, Paper.GOLD_LIGHT);
             }
             if (showLabels) {
                 double midX = (r.startX() + r.endX()) * 0.5;
@@ -434,8 +444,9 @@ public class MapView {
                 int lx = Math.round(sx(midX));
                 int ly = Math.round(sy(midZ)) - 10;
                 int tw = font.width(label);
-                g.fill(lx - tw / 2 - 2, ly - 1, lx + tw / 2 + 2, ly + 9, Paper.a(Paper.CREAM, 0xCC));
-                g.text(font, label, lx - tw / 2, ly, sel ? r.color : Paper.INK, false);
+                g.fill(lx - tw / 2 - 3, ly - 2, lx + tw / 2 + 3, ly + 10, Paper.a(Paper.CREAM, 0xE0));
+                g.outline(lx - tw / 2 - 3, ly - 2, tw + 6, 12, r.color);
+                g.text(font, label, lx - tw / 2, ly, Paper.INK, false);
             }
         }
     }

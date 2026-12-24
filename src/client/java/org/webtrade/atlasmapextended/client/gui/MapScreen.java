@@ -2709,27 +2709,32 @@ public class MapScreen extends Screen {
         if (r == null) {
             return;
         }
-        int pw = Math.min(200, Math.max(150, width / 4));
-        int px = width - pw - 8;
-        int py = 8;
-        int ph = Math.min(height - 16, 178);
+        int[] rect = panelRect();
+        int px = rect[0];
+        int py = rect[1];
+        int pw = rect[2];
+        int ph = rect[3];
         boolean canHover = overlay == Overlay.NONE;
         boolean canTp = cfg.teleport && session.isLive();
         Paper.panel(g, px, py, pw, ph);
         ui(px, py, pw, ph);
         hit(px, py, pw, ph, () -> {
         });
-        int cx = px + pw - 18;
-        boolean hc = canHover && Paper.inside(mx, my, cx, py + 5, 13, 13);
-        Paper.iconButton(g, Paper.tool("close"), cx, py + 5, 13, hc, false);
-        hit(cx, py + 5, 13, 13, () -> {
+        closeButton(g, mx, my, px + pw - 18, py + 5, () -> {
             selectedRuler = null;
             selectedRulerId = null;
         });
 
-        g.fill(px + 8, py + 8, px + 22, py + 22, r.color);
-        g.outline(px + 8, py + 8, 14, 14, Paper.INK);
-        hit(px + 8, py + 8, 14, 14, () -> {
+        int cx = px + 9;
+        int cw = pw - 18;
+        int y = py + 10;
+        Paper.inset(g, cx, y, 28, 28);
+        g.fill(cx + 4, y + 4, cx + 24, y + 24, r.color);
+        g.outline(cx + 4, y + 4, 20, 20, Paper.INK);
+        if (canHover && Paper.inside(mx, my, cx, y, 28, 28)) {
+            tooltip = T.tr("color.tip");
+        }
+        hit(cx, y, 28, 28, () -> {
             int idx = 0;
             for (int i = 0; i < COLORS.length; i++) {
                 if (COLORS[i] == r.color) {
@@ -2740,25 +2745,107 @@ public class MapScreen extends Screen {
             r.color = COLORS[(idx + 1) % COLORS.length];
             session.saveRulers();
         });
+
         String title = (r.name == null || r.name.isBlank()) ? T.s("ruler.default_name", 1) : r.name;
-        g.text(font, font.plainSubstrByWidth(title, pw - 52), px + 27, py + 11, Paper.INK, false);
+        List<FormattedCharSequence> nameLines = font.split(Component.literal(title), cw - 36 - 10);
+        int ny = y + (nameLines.size() > 1 ? 1 : 5);
+        for (int i = 0; i < Math.min(2, nameLines.size()); i++) {
+            g.text(font, nameLines.get(i), cx + 34, ny + i * 10, Paper.INK, false);
+        }
+        if (nameLines.size() < 2) {
+            g.text(font, T.tr("ruler.length_label", Math.round(r.length())), cx + 34, y + 17, Paper.INK_SOFT, false);
+        }
+        y += 34;
 
-        int y = py + 30;
-        g.text(font, T.tr("ruler.length_label", Math.round(r.length())), px + 8, y, Paper.INK_SOFT, false);
-        y += 12;
-        g.text(font, T.tr("ruler.points_label", r.pointCount()), px + 8, y, Paper.INK_SOFT, false);
-        y += 12;
-        g.text(font, T.tr("ruler.start_label", (int) Math.round(r.startX()), (int) Math.round(r.startZ())), px + 8, y, Paper.INK_SOFT, false);
-        y += 12;
-        g.text(font, T.tr("ruler.end_label", (int) Math.round(r.endX()), (int) Math.round(r.endZ())), px + 8, y, Paper.INK_SOFT, false);
-        y += 16;
+        g.text(font, T.tr("ruler.start_label", (int) Math.round(r.startX()), (int) Math.round(r.startZ())), cx, y, Paper.INK, false);
+        y += 11;
+        g.text(font, T.tr("ruler.end_label", (int) Math.round(r.endX()), (int) Math.round(r.endZ())), cx, y, Paper.INK, false);
+        y += 11;
+        String meta = T.dimName(r.dim == null ? dim : r.dim) + "  ·  " + T.s("ruler.points_label", r.pointCount());
+        g.text(font, font.plainSubstrByWidth(meta, cw), cx, y, Paper.INK_SOFT, false);
+        y += 13;
+        Paper.separator(g, cx, y, cw);
+        y += 5;
 
-        // Screenshots row (attach file / count)
+        int rows = canTp ? 4 : 3;
+        int buttonsY = py + ph - 8 - 16 * rows - 4 * (rows - 1);
         int shotCount = r.screenshots == null ? 0 : r.screenshots.size();
-        int bw = (pw - 20) / 2;
-        boolean hs = canHover && Paper.inside(mx, my, px + 8, y, bw, 16);
-        Paper.iconTextButton(g, font, Paper.tool("camera"), T.tr("ruler.shots", shotCount), px + 8, y, bw, 16, hs, false);
-        hit(px + 8, y, bw, 16, () -> {
+        g.text(font, T.tr("field.shots", shotCount), cx, y, Paper.INK_SOFT, false);
+        y += 11;
+
+        int gridH = buttonsY - 6 - y;
+        if (gridH >= 20) {
+            if (shotCount == 0) {
+                g.text(font, T.tr("marker.no_shots"), cx + 2, y + 2, Paper.DISABLED, false);
+            } else {
+                int gap = 4;
+                int tw = (cw - gap) / 2;
+                int th = Math.max(20, tw * 9 / 16);
+                int sRows = (shotCount + 1) / 2;
+                double max = Math.max(0, sRows * (th + gap) - gap - gridH);
+                shotsScroll = Math.max(0, Math.min(max, shotsScroll));
+                scroll(cx, y, cw, gridH, d -> shotsScroll -= d * (th + gap) / 2.0);
+                g.enableScissor(cx - 1, y, cx + cw + 1, y + gridH);
+                for (int i = 0; i < shotCount; i++) {
+                    int col = i % 2;
+                    int row = i / 2;
+                    int tx = cx + col * (tw + gap);
+                    int ty = y + row * (th + gap) - (int) shotsScroll;
+                    if (ty + th < y || ty > y + gridH) {
+                        continue;
+                    }
+                    boolean hover = canHover && Paper.inside(mx, my, tx, ty, tw, th) && my >= y && my < y + gridH;
+                    String file = r.screenshots.get(i);
+                    Paper.inset(g, tx, ty, tw, th);
+                    ImageCache.Entry e = ImageCache.get(session.screenshot(file), true);
+                    if (e.ready()) {
+                        ImageCache.drawCover(g, e, tx + 1, ty + 1, tw - 2, th - 2);
+                    } else {
+                        String s = e.failed ? "✖" : "…";
+                        g.text(font, s, tx + (tw - font.width(s)) / 2, ty + (th - 8) / 2, Paper.INK_SOFT, false);
+                    }
+                    g.outline(tx, ty, tw, th, hover ? Paper.GOLD : Paper.INK);
+                    int clipY = Math.max(ty, y);
+                    int clipH = Math.min(ty + th, y + gridH) - clipY;
+                    int idx = i;
+                    if (clipH > 0) {
+                        hit(tx, clipY, tw, clipH, () -> {
+                            Marker tmp = new Marker();
+                            tmp.name = title;
+                            tmp.dim = r.dim == null ? dim : r.dim;
+                            tmp.screenshots = r.screenshots;
+                            tmp.shotDrawings = r.shotDrawings == null ? new HashMap<>() : r.shotDrawings;
+                            openViewer(tmp, idx);
+                        });
+                    }
+                }
+                g.disableScissor();
+            }
+        }
+
+        int bw = (cw - 4) / 2;
+        int y0 = buttonsY;
+        boolean h0L = canHover && Paper.inside(mx, my, cx, y0, bw, 16);
+        Paper.iconTextButton(g, font, Paper.tool(r.hidden ? "eye" : "eye_off"),
+                T.tr(r.hidden ? "marker.show" : "marker.hide"), cx, y0, bw, 16, h0L, true);
+        hit(cx, y0, bw, 16, () -> {
+            r.hidden = !r.hidden;
+            session.saveRulers();
+        });
+        boolean h0R = canHover && Paper.inside(mx, my, cx + bw + 4, y0, bw, 16);
+        Paper.iconTextButton(g, font, Paper.tool("target"), T.tr("button.goto"), cx + bw + 4, y0, bw, 16, h0R, true);
+        hit(cx + bw + 4, y0, bw, 16, () -> {
+            if (r.dim != null && !r.dim.equals(dim)) {
+                switchDim(r.dim);
+            }
+            view.cx = (r.startX() + r.endX()) * 0.5;
+            view.cz = (r.startZ() + r.endZ()) * 0.5;
+        });
+
+        int y1 = buttonsY + 20;
+        boolean h1 = canHover && Paper.inside(mx, my, cx, y1, cw, 16);
+        Paper.iconTextButton(g, font, Paper.tool("camera"), T.tr("ruler.shots", shotCount), cx, y1, cw, 16, h1, true);
+        hit(cx, y1, cw, 16, () -> {
             if (r.screenshots == null) {
                 r.screenshots = new ArrayList<>();
             }
@@ -2784,36 +2871,17 @@ public class MapScreen extends Screen {
             });
         });
 
-        boolean hh = canHover && Paper.inside(mx, my, px + 12 + bw, y, bw, 16);
-        Paper.iconTextButton(g, font, Paper.tool(r.hidden ? "eye" : "eye_off"),
-                T.tr(r.hidden ? "marker.show" : "marker.hide"), px + 12 + bw, y, bw, 16, hh, false);
-        hit(px + 12 + bw, y, bw, 16, () -> {
-            r.hidden = !r.hidden;
-            session.saveRulers();
-        });
-        y += 20;
-
-        int fw = canTp ? bw : pw - 16;
-        boolean hf = canHover && Paper.inside(mx, my, px + 8, y, fw, 16);
-        Paper.iconTextButton(g, font, Paper.tool("target"), T.tr("button.goto"), px + 8, y, fw, 16, hf, false);
-        hit(px + 8, y, fw, 16, () -> {
-            if (r.dim != null && !r.dim.equals(dim)) {
-                switchDim(r.dim);
-            }
-            view.cx = (r.startX() + r.endX()) * 0.5;
-            view.cz = (r.startZ() + r.endZ()) * 0.5;
-        });
+        int y2 = buttonsY + 40;
+        boolean h2 = canHover && Paper.inside(mx, my, cx, y2, cw, 16);
+        Paper.iconTextButton(g, font, Paper.tool("trash"), T.tr("button.delete"), cx, y2, cw, 16, h2, true);
+        hit(cx, y2, cw, 16, () -> deleteSavedRuler(r));
 
         if (canTp) {
-            boolean ht = canHover && Paper.inside(mx, my, px + 12 + bw, y, bw, 16);
-            Paper.iconTextButton(g, font, Paper.tool("arrow"), T.tr("button.teleport"), px + 12 + bw, y, bw, 16, ht, true);
-            hit(px + 12 + bw, y, bw, 16, () -> overlay = Overlay.RULER_TELEPORT);
+            int y3 = buttonsY + 60;
+            boolean h3 = canHover && Paper.inside(mx, my, cx, y3, cw, 16);
+            Paper.iconTextButton(g, font, Paper.tool("arrow"), T.tr("button.teleport"), cx, y3, cw, 16, h3, true);
+            hit(cx, y3, cw, 16, () -> overlay = Overlay.RULER_TELEPORT);
         }
-        y += 22;
-
-        boolean hd = canHover && Paper.inside(mx, my, px + 8, y, pw - 16, 16);
-        Paper.iconTextButton(g, font, Paper.tool("trash"), T.tr("button.delete"), px + 8, y, pw - 16, 16, hd, false);
-        hit(px + 8, y, pw - 16, 16, () -> deleteSavedRuler(r));
     }
 
     private void drawRulerTeleport(GuiGraphicsExtractor g, int mx, int my) {
