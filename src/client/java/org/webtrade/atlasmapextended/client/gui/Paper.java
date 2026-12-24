@@ -299,6 +299,24 @@ public final class Paper {
         g.drawString(font, s, x + (w - font.width(s)) / 2, y + (h - 8) / 2 + 1, color, false);
     }
 
+    /** Button with an icon placed after the label. */
+    public static void iconTextButtonRight(GuiGraphics g, Font font, ResourceLocation icon, Component label, int x, int y, int w, int h,
+                                           boolean hovered, boolean enabled) {
+        g.fill(x + 1, y + 1, x + w + 1, y + h + 1, SHADOW);
+        tiled(g, PARCHMENT_DARK, x, y, w, h, x * 5, y * 3);
+        if (hovered && enabled) {
+            g.fill(x, y, x + w, y + h, 0x30FFFFFF);
+        }
+        Paper.outline(g, x, y, w, h, hovered && enabled ? GOLD : INK);
+        int is = Math.min(16, h - 4);
+        String s = font.plainSubstrByWidth(label.getString(), w - is - 10);
+        int tw = font.width(s);
+        int total = tw + 3 + is;
+        int sx = x + (w - total) / 2;
+        g.drawString(font, s, sx, y + (h - 8) / 2 + 1, enabled ? INK : DISABLED, false);
+        icon(g, icon, sx + tw + 3, y + (h - is) / 2, is, enabled ? 0xFFFFFFFF : 0x60FFFFFF);
+    }
+
     /** Button with an icon and a label. */
     public static void iconTextButton(GuiGraphics g, Font font, ResourceLocation icon, Component label, int x, int y, int w, int h,
                                       boolean hovered, boolean enabled) {
