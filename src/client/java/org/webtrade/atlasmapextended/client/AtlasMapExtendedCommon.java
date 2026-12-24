@@ -56,6 +56,7 @@ public final class AtlasMapExtendedCommon {
     private static MapSession pendingShotSession;
     private static Set<String> pendingShotExisting = Set.of();
     private static int pendingShotTicks;
+    private static long pendingShotSize = -1L;
     private static int heldMapTick;
     private static boolean loggedConfig;
 
@@ -227,6 +228,7 @@ public final class AtlasMapExtendedCommon {
         pendingShotSession = session;
         pendingShotExisting = existingScreenshots(mc.gameDirectory.toPath().resolve("screenshots"));
         pendingShotTicks = 60;
+        pendingShotSize = -1L;
         try {
             Screenshot.grab(mc.gameDirectory, mc.gameRenderer.mainRenderTarget(), ignored -> {});
         } catch (Throwable t) {
@@ -234,6 +236,7 @@ public final class AtlasMapExtendedCommon {
             pendingShotSession = null;
             pendingShotExisting = Set.of();
             pendingShotTicks = 0;
+            pendingShotSize = -1L;
             Storage.LOG.warn("Failed to capture the death screenshot", t);
         }
     }
@@ -246,6 +249,7 @@ public final class AtlasMapExtendedCommon {
             pendingShotMarker = null;
             pendingShotSession = null;
             pendingShotExisting = Set.of();
+            pendingShotSize = -1L;
             return;
         }
         Path dir = mc.gameDirectory.toPath().resolve("screenshots");
@@ -253,11 +257,23 @@ public final class AtlasMapExtendedCommon {
         if (shot == null) {
             return;
         }
+        long size;
+        try {
+            size = Files.size(shot);
+        } catch (Exception e) {
+            return;
+        }
+        // Vanilla creates the PNG file before writing it asynchronously; wait until its size settles.
+        if (size <= 8L || size != pendingShotSize) {
+            pendingShotSize = size;
+            return;
+        }
         Marker marker = pendingShotMarker;
         MapSession session = pendingShotSession;
         pendingShotMarker = null;
         pendingShotSession = null;
         pendingShotExisting = Set.of();
+        pendingShotSize = -1L;
         ImageCache.importDeathImage(shot, session.screenshotsDir()).thenAcceptAsync(name -> {
             if (name != null && MapManager.live() == session) {
                 marker.screenshots.add(name);
