@@ -388,5 +388,15 @@
   "atlasmapextended.map.search_realms": "Szukaj Realms...",
   "atlasmapextended.map.bind.success": "Mapa „%s” skopiowana i powiązana!",
   "atlasmapextended.map.bind.markers_success": "Znaczniki i regiony z „%s” skopiowane!",
-  "atlasmapextended.sort.markers": "Po liczbie znaczników"
+  "atlasmapextended.sort.markers": "Po liczbie znaczników",
+  "atlasmapextended.settings.choose_design_tip": "Wybierz jeden z 8 motywów\ndla mapy, minimapy i menu.",
+  "atlasmapextended.settings.minimap_tip": "Pokazuje lub ukrywa minimapę\nw rogu ekranu.",
+  "atlasmapextended.settings.size_tip": "Zmienia rozmiar minimapy\nna ekranie.",
+  "atlasmapextended.settings.zoom_tip": "Zmienia poziom przybliżenia\nminimapy.",
+  "atlasmapextended.settings.corner_tip": "Przenosi minimapę do innego\nrogu ekranu.",
+  "atlasmapextended.settings.coords_tip": "Pokazuje współrzędne X / Y / Z\npod minimapą.",
+  "atlasmapextended.settings.mm_markers_tip": "Pokazuj zapisane znaczniki\nna minimapie.",
+  "atlasmapextended.settings.mm_rulers_tip": "Pokazuj zapisane linijki\nna minimapie.",
+  "atlasmapextended.settings.labels_tip": "Pokazuj nazwy znaczników przy\nikonach na pełnej mapie.",
+  "atlasmapextended.settings.world_markers_tip": "Pokazuj znaczniki bezpośrednio\nw świecie 3D."
 }

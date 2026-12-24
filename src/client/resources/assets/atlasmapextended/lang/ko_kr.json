@@ -388,5 +388,15 @@
   "atlasmapextended.map.search_realms": "Realms 검색...",
   "atlasmapextended.map.bind.success": "지도 “%s”이(가) 복사되어 연결되었습니다!",
   "atlasmapextended.map.bind.markers_success": "“%s”의 마커와 구역을 복사했습니다!",
-  "atlasmapextended.sort.markers": "마커 수순"
+  "atlasmapextended.sort.markers": "마커 수순",
+  "atlasmapextended.settings.choose_design_tip": "지도, 미니맵, 메뉴의\n8가지 테마 중 하나를 선택합니다.",
+  "atlasmapextended.settings.minimap_tip": "화면 구석에 미니맵을\n표시하거나 숨깁니다.",
+  "atlasmapextended.settings.size_tip": "화면의 미니맵 크기를 변경합니다.",
+  "atlasmapextended.settings.zoom_tip": "미니맵의 확대 배율을 변경합니다.",
+  "atlasmapextended.settings.corner_tip": "미니맵을 다른 구석으로 옮깁니다.",
+  "atlasmapextended.settings.coords_tip": "미니맵 아래에 X / Y / Z 좌표를 표시합니다.",
+  "atlasmapextended.settings.mm_markers_tip": "미니맵에 저장된 마커를 표시합니다.",
+  "atlasmapextended.settings.mm_rulers_tip": "미니맵에 저장된 자를 표시합니다.",
+  "atlasmapextended.settings.labels_tip": "세계 지도 아이콘 옆에 마커 이름을 표시합니다.",
+  "atlasmapextended.settings.world_markers_tip": "3D 게임 월드에 마커를 직접 표시합니다."
 }
