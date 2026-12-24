@@ -388,5 +388,15 @@
   "atlasmapextended.map.search_realms": "Search Realms...",
   "atlasmapextended.map.bind.success": "Map “%s” successfully copied and bound!",
   "atlasmapextended.map.bind.markers_success": "Markers and regions from “%s” successfully copied!",
-  "atlasmapextended.sort.markers": "By marker count"
+  "atlasmapextended.sort.markers": "By marker count",
+  "atlasmapextended.settings.choose_design_tip": "Choose one of 8 UI themes\nfor the map, minimap and menus.",
+  "atlasmapextended.settings.minimap_tip": "Show or hide the minimap\nin the corner of the screen.",
+  "atlasmapextended.settings.size_tip": "Change the size of the minimap\non the screen.",
+  "atlasmapextended.settings.zoom_tip": "Change how zoomed in\nthe minimap is.",
+  "atlasmapextended.settings.corner_tip": "Move the minimap to another\ncorner of the screen.",
+  "atlasmapextended.settings.coords_tip": "Show your current X / Y / Z\ncoordinates under the minimap.",
+  "atlasmapextended.settings.mm_markers_tip": "Show saved markers on the minimap.",
+  "atlasmapextended.settings.mm_rulers_tip": "Show saved rulers on the minimap.",
+  "atlasmapextended.settings.labels_tip": "Show marker names next to their\nicons on the full world map.",
+  "atlasmapextended.settings.world_markers_tip": "Show markers as beacons/icons\nright inside the 3D game world."
 }

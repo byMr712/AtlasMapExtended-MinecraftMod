@@ -388,5 +388,15 @@
   "atlasmapextended.map.search_realms": "Realmsを検索...",
   "atlasmapextended.map.bind.success": "マップ「%s」をコピーして紐付けました！",
   "atlasmapextended.map.bind.markers_success": "「%s」からマーカーとエリアをコピーしました！",
-  "atlasmapextended.sort.markers": "マーカー数順"
+  "atlasmapextended.sort.markers": "マーカー数順",
+  "atlasmapextended.settings.choose_design_tip": "マップ・ミニマップ・メニューの\n8種類のテーマから選択します。",
+  "atlasmapextended.settings.minimap_tip": "画面の隅にミニマップを\n表示／非表示にします。",
+  "atlasmapextended.settings.size_tip": "画面上のミニマップの\nサイズを変更します。",
+  "atlasmapextended.settings.zoom_tip": "ミニマップの拡大率を変更します。",
+  "atlasmapextended.settings.corner_tip": "ミニマップを別の角へ移動します。",
+  "atlasmapextended.settings.coords_tip": "ミニマップの下に X / Y / Z\n座標を表示します。",
+  "atlasmapextended.settings.mm_markers_tip": "ミニマップに保存済みマーカーを表示。",
+  "atlasmapextended.settings.mm_rulers_tip": "ミニマップに保存済み定規を表示。",
+  "atlasmapextended.settings.labels_tip": "ワールドマップでアイコンの横に\nマーカー名を表示します。",
+  "atlasmapextended.settings.world_markers_tip": "3Dワールド内に直接マーカーを表示。"
 }

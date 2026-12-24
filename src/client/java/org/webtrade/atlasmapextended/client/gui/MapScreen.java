@@ -684,16 +684,7 @@ public class MapScreen extends Screen {
                 drawConfirmBind(g, mx, my);
             }
             if (tooltip != null) {
-                String tip = tooltip.getString();
-                if (tip.indexOf('\n') >= 0) {
-                    List<Component> lines = new ArrayList<>();
-                    for (String line : tip.split("\n", -1)) {
-                        lines.add(Component.literal(line));
-                    }
-                    g.setComponentTooltipForNextFrame(font, lines, mx, my);
-                } else {
-                    g.setTooltipForNextFrame(font, tooltip, mx, my);
-                }
+                Paper.tooltip(g, font, tooltip, mx, my, width, height);
                 tooltip = null;
         hoverCardTitle = null;
         hoverCardCoords = null;
@@ -750,16 +741,7 @@ public class MapScreen extends Screen {
         if (hoverCardTitle != null || hoverCardDesc != null) {
             drawHoverCard(g, mx, my);
         } else if (tooltip != null) {
-            String tip = tooltip.getString();
-            if (tip.indexOf('\n') >= 0) {
-                List<Component> lines = new ArrayList<>();
-                for (String line : tip.split("\n", -1)) {
-                    lines.add(Component.literal(line));
-                }
-                g.setComponentTooltipForNextFrame(font, lines, mx, my);
-            } else {
-                g.setTooltipForNextFrame(font, tooltip, mx, my);
-            }
+            Paper.tooltip(g, font, tooltip, mx, my, width, height);
         }
         lastUiRects = new ArrayList<>(uiRects);
     }
@@ -2264,11 +2246,7 @@ public class MapScreen extends Screen {
         int y = py + 10;
         Paper.inset(g, cx, y, 28, 28);
         Paper.markerIcon(g, m.icon, m.color, cx + 2, y + 2, 24, 255);
-        if (overlay == Overlay.NONE && Paper.inside(mx, my, cx, y, 28, 28)) {
-            tooltip = T.tr("color.tip");
-        }
-        hit(cx, y, 28, 28, () -> {
-        }, () -> openColors(m, m.icon));
+        hit(cx, y, 28, 28, () -> openColors(m, m.icon), () -> openColors(m, m.icon));
         List<FormattedCharSequence> nameLines = font.split(Component.literal(m.name.isEmpty() ? T.s("marker.unnamed") : m.name), cw - 36 - 10);
         int ny = y + (nameLines.size() > 1 ? 1 : 5);
         for (int i = 0; i < Math.min(2, nameLines.size()); i++) {
@@ -3403,10 +3381,7 @@ public class MapScreen extends Screen {
         int y = py + 10;
         Paper.inset(g, cx, y, 28, 28);
         drawRulerSwatch(g, cx + 2, y + 2, 24, r.color);
-        if (canHover && Paper.inside(mx, my, cx, y, 28, 28)) {
-            tooltip = T.tr("color.tip");
-        }
-        hit(cx, y, 28, 28, () -> openRegionColors(selected, null));
+        hit(cx, y, 28, 28, () -> openRegionColors(selected, null), () -> openRegionColors(selected, null));
 
         String title = (r.name == null || r.name.isBlank()) ? T.s("ruler.default_name", 1) : r.name;
         List<FormattedCharSequence> nameLines = font.split(Component.literal(title), cw - 36 - 10);
@@ -5062,10 +5037,7 @@ public class MapScreen extends Screen {
         int y = py + 10;
         Paper.inset(g, cx, y, 28, 28);
         drawRegionSwatch(g, cx + 2, y + 2, 24, r.color, r);
-        if (overlay == Overlay.NONE && Paper.inside(mx, my, cx, y, 28, 28)) {
-            tooltip = T.tr("color.tip");
-        }
-        hit(cx, y, 28, 28, () -> openRegionColors(selected, r));
+        hit(cx, y, 28, 28, () -> openRegionColors(selected, r), () -> openRegionColors(selected, r));
         List<FormattedCharSequence> nameLines = font.split(
                 Component.literal(r.name.isEmpty() ? T.s("region.title") : r.name), cw - 36 - 10);
         int ny = y + (nameLines.size() > 1 ? 1 : 6);
