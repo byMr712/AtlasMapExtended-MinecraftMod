@@ -449,6 +449,9 @@ public class MapView {
                     String lbl = Math.round(lenBlocks) + " " + T.s("ruler.unit");
                     int tw = font.width(lbl);
                     int boxW = tw + 6;
+                    if (segPx < boxW + 4) {
+                        continue;
+                    }
                     float[] clip = clipSegment(x1, y1, x2, y2, x, y, x + w, y + h);
                     if (clip == null) {
                         continue;

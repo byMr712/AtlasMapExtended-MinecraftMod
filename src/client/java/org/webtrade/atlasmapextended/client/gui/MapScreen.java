@@ -3642,7 +3642,7 @@ public class MapScreen extends Screen {
             int tx = (int) Math.round(r.startX());
             int tz = (int) Math.round(r.startZ());
             Marker tmp = new Marker();
-            tmp.dim = r.dim;
+            tmp.dim = r.dim == null ? dim : r.dim;
             tmp.x = tx;
             tmp.y = surfaceY(tx, tz);
             tmp.z = tz;
@@ -3656,7 +3656,7 @@ public class MapScreen extends Screen {
             int tx = (int) Math.round(r.endX());
             int tz = (int) Math.round(r.endZ());
             Marker tmp = new Marker();
-            tmp.dim = r.dim;
+            tmp.dim = r.dim == null ? dim : r.dim;
             tmp.x = tx;
             tmp.y = surfaceY(tx, tz);
             tmp.z = tz;

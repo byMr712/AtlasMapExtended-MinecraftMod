@@ -80,7 +80,10 @@ public final class T {
 
     public static MutableComponent tr(String key, Object... args) {
         String full = "atlasmapextended." + key;
-        String pattern = (langIndex() == 0 ? LANG_RU : LANG_EN).get(full);
+        net.minecraft.locale.Language lang = net.minecraft.locale.Language.getInstance();
+        String pattern = (lang != null && lang.has(full))
+                ? lang.getOrDefault(full)
+                : (langIndex() == 0 ? LANG_RU : LANG_EN).get(full);
         if (pattern == null) {
             return Component.translatable(full, args);
         }
@@ -115,19 +118,10 @@ public final class T {
                 || c.startsWith("sah");
     }
 
-    /** Translations for the selected client language, injected into vanilla so key bindings are translated. */
+    /** Fallback translations for the selected client language when a key is missing from loaded lang files. */
     public static Map<String, String> clientTranslations(List<String> languageCodes) {
-        Minecraft mc = Minecraft.getInstance();
-        net.minecraft.server.packs.resources.ResourceManager rm = mc == null ? null : mc.getResourceManager();
         for (String code : languageCodes) {
-            if (code == null || code.isBlank()) {
-                continue;
-            }
-            String c = code.toLowerCase(java.util.Locale.ROOT);
-            if (rm != null && rm.getResource(Paper.id("lang/" + c + ".json")).isPresent()) {
-                return Map.of();
-            }
-            if (isCisLanguage(c)) {
+            if (isCisLanguage(code)) {
                 return LANG_RU;
             }
         }
