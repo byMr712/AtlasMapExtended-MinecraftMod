@@ -2276,7 +2276,8 @@ public class MapScreen extends Screen {
         int y = py + 10;
         Paper.inset(g, cx, y, 28, 28);
         Paper.markerIcon(g, m.icon, m.color, cx + 2, y + 2, 24, 255);
-        hit(cx, y, 28, 28, () -> openColors(m, m.icon), () -> openColors(m, m.icon));
+        int iconY = y;
+        hit(cx, y, 28, 28, () -> openIcons(m, iconY + 30), () -> openColors(m, m.icon));
         List<FormattedCharSequence> nameLines = font.split(Component.literal(m.name.isEmpty() ? T.s("marker.unnamed") : m.name), cw - 36 - 10);
         int ny = y + (nameLines.size() > 1 ? 1 : 5);
         for (int i = 0; i < Math.min(2, nameLines.size()); i++) {
@@ -2437,14 +2438,7 @@ public class MapScreen extends Screen {
         g.drawString(font, font.plainSubstrByWidth(T.s("edit.icon", T.iconName(working.icon)), cw - 34), cx + 23, y + 7, Paper.INK, false);
         g.drawString(font, "▼", cx + cw - 10, y + 7, Paper.INK_SOFT, false);
         int iconY = y;
-        hit(cx, y, cw, 22, () -> {
-            iconPickerY = iconY + 24;
-            iconScroll = 0;
-            iconSearch.setValue("");
-            overlay = Overlay.ICONS;
-            iconSearch.setVisible(true);
-            setFocused(iconSearch);
-        }, () -> openColors(working, working.icon));
+        hit(cx, y, cw, 22, () -> openIcons(working, iconY + 24), () -> openColors(working, working.icon));
         y += 26;
 
         // coordinates
@@ -2625,8 +2619,28 @@ public class MapScreen extends Screen {
         hit(0, 0, width, height, onOutside, onOutside);
     }
 
+    private Marker iconTarget;
+
+    private void openIcons(Marker target, int pickerY) {
+        if (target == null) {
+            return;
+        }
+        iconTarget = target;
+        iconPickerY = pickerY;
+        iconScroll = 0;
+        iconSearch.setValue("");
+        overlay = Overlay.ICONS;
+        iconSearch.setVisible(true);
+        setFocused(iconSearch);
+        Paper.click();
+    }
+
     private void drawIconPicker(GuiGraphics g, int mx, int my) {
-        blocker(() -> overlay = Overlay.NONE);
+        Marker target = iconTarget != null ? iconTarget : working;
+        blocker(() -> {
+            iconTarget = null;
+            overlay = Overlay.NONE;
+        });
         g.fill(0, 0, width, height, Paper.DIM);
         int cell = 22;
         int ow = Math.min(width - 16, 18 * cell + 24);
@@ -2640,7 +2654,10 @@ public class MapScreen extends Screen {
         Paper.title(g, font, T.s("edit.choose_icon") + "  (" + T.MARKER_ICONS.size() + ")", ox + ow / 2, oy + 7);
         boolean hc = Paper.inside(mx, my, ox + ow - 18, oy + 5, 13, 13);
         Paper.iconButton(g, Paper.tool("close"), ox + ow - 18, oy + 5, 13, hc, false);
-        hit(ox + ow - 18, oy + 5, 13, 13, () -> overlay = Overlay.NONE);
+        hit(ox + ow - 18, oy + 5, 13, 13, () -> {
+            iconTarget = null;
+            overlay = Overlay.NONE;
+        });
 
         int gx = ox + (ow - cols * cell) / 2 + 1;
         int gridW = cols * cell - 2;
@@ -2676,7 +2693,7 @@ public class MapScreen extends Screen {
                 continue;
             }
             boolean hover = Paper.inside(mx, my, cx, cy, cell - 2, cell - 2) && my >= top && my < bottom;
-            boolean sel = working != null && icon.equals(working.icon);
+            boolean sel = target != null && icon.equals(target.icon);
             if (sel) {
                 g.fill(cx, cy, cx + cell - 2, cy + cell - 2, Paper.a(Paper.GOLD, 0x50));
                 Paper.outline(g, cx, cy, cell - 2, cell - 2, Paper.GOLD);
@@ -2684,7 +2701,7 @@ public class MapScreen extends Screen {
                 g.fill(cx, cy, cx + cell - 2, cy + cell - 2, 0x30FFFFFF);
                 Paper.outline(g, cx, cy, cell - 2, cell - 2, Paper.INK_SOFT);
             }
-            Paper.markerIcon(g, icon, sel ? working.color : 0, cx + (cell - 2 - 16) / 2, cy + (cell - 2 - 16) / 2, 16, 255);
+            Paper.markerIcon(g, icon, sel ? target.color : 0, cx + (cell - 2 - 16) / 2, cy + (cell - 2 - 16) / 2, 16, 255);
             if (hover) {
                 tooltip = Component.literal(T.iconName(icon));
             }
@@ -2692,12 +2709,16 @@ public class MapScreen extends Screen {
             int clipH = Math.min(cy + cell - 2, bottom) - clipY;
             if (clipH > 0) {
                 hit(cx, clipY, cell - 2, clipH, () -> {
-                    if (working != null) {
-                        working.icon = icon;
+                    if (target != null) {
+                        target.icon = icon;
+                        if (target == selected) {
+                            session.saveMarkers();
+                        }
                     }
+                    iconTarget = null;
                     overlay = Overlay.NONE;
                     Paper.click();
-                }, () -> openColors(working, icon));
+                }, () -> openColors(target, icon));
             }
         }
         if (icons.isEmpty()) {
