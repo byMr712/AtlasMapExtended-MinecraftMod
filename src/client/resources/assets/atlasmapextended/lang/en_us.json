@@ -398,5 +398,7 @@
   "atlasmapextended.settings.mm_markers_tip": "Show saved markers on the minimap.",
   "atlasmapextended.settings.mm_rulers_tip": "Show saved rulers on the minimap.",
   "atlasmapextended.settings.labels_tip": "Show marker names next to their\nicons on the full world map.",
-  "atlasmapextended.settings.world_markers_tip": "Show markers as beacons/icons\nright inside the 3D game world."
+  "atlasmapextended.settings.world_markers_tip": "Show markers as beacons/icons\nright inside the 3D game world.",
+  "atlasmapextended.map.server_play": "Playing on server",
+  "atlasmapextended.map.realm_play": "Playing on Realms"
 }
