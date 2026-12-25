@@ -163,6 +163,8 @@ public class MapScreen extends Screen {
     private boolean markerDrag;
     private double markerDragOffX;
     private double markerDragOffZ;
+    private int rulerDragPoint = -1;
+    private boolean rulerDrawing;
     private final List<String> addedFiles = new ArrayList<>();
     private final List<String> removedFiles = new ArrayList<>();
     private double descScroll;
@@ -886,7 +888,15 @@ public class MapScreen extends Screen {
             view.drawDiagonalGuide(g, gridDiagX, gridDiagZ, gridDiagSign);
         }
         view.drawRegions(g, font, regionsForDisplay(), dim, false, regionMode ? selectedRegionId : null);
-        view.drawSavedRulers(g, font, session.rulers(dim), dim, selectedRulerId, 1f, false);
+        List<SavedRuler> shownRulers = session.rulers(dim);
+        if (panel == Panel.EDIT && rulerMode && workingRuler != null && selectedRuler != null) {
+            shownRulers = new ArrayList<>(shownRulers);
+            int idx = shownRulers.indexOf(selectedRuler);
+            if (idx >= 0) {
+                shownRulers.set(idx, workingRuler);
+            }
+        }
+        view.drawSavedRulers(g, font, shownRulers, dim, selectedRulerId, 1f, false);
         if (regionDrawing) {
             Region preview = previewRegion();
             if (preview != null) {
@@ -1114,6 +1124,19 @@ public class MapScreen extends Screen {
             return new double[]{bestX, bestZ};
         }
         rulerSnapped = false;
+        if (ctrlHeld()) {
+            int step = MapGrid.step(view.zoom);
+            if (!ruler.isEmpty()) {
+                double[] prev = ruler.get(ruler.size() - 1);
+                MapGrid.LineSnap line = MapGrid.snapLine(prev[0], prev[1], wx, wz, step);
+                return new double[]{line.x(), line.z()};
+            }
+            return new double[]{MapGrid.snap(wx, step), MapGrid.snap(wz, step)};
+        }
+        if (!ruler.isEmpty() && shiftHeld()) {
+            double[] prev = ruler.get(ruler.size() - 1);
+            return snapShiftAngle(prev[0], prev[1], wx, wz);
+        }
         return new double[]{wx, wz};
     }
 
@@ -1135,8 +1158,8 @@ public class MapScreen extends Screen {
         }
         if (live) {
             double[] a = ruler.get(ruler.size() - 1);
-            float tx = rulerSnapped ? view.sx(snapped[0]) : mx;
-            float ty = rulerSnapped ? view.sy(snapped[1]) : my;
+            float tx = snapped != null ? view.sx(snapped[0]) : mx;
+            float ty = snapped != null ? view.sy(snapped[1]) : my;
             Paper.dashedLine(g, view.sx(a[0]), view.sy(a[1]), tx, ty, 1.5f, 0xB09C3B2A, 4f);
             if (rulerSnapped) {
                 Paper.dot(g, tx, ty, 13, Paper.GOLD);
@@ -1156,8 +1179,8 @@ public class MapScreen extends Screen {
         if (live) {
             double[] a = ruler.get(ruler.size() - 1);
             double d = Math.hypot(snapped[0] - a[0], snapped[1] - a[1]);
-            float lx = rulerSnapped ? view.sx(snapped[0]) : mx;
-            float ly = rulerSnapped ? view.sy(snapped[1]) : my;
+            float lx = snapped != null ? view.sx(snapped[0]) : mx;
+            float ly = snapped != null ? view.sy(snapped[1]) : my;
             label(g, fmt(d), lx + 12, ly + 10);
         }
     }
@@ -4066,6 +4089,8 @@ public class MapScreen extends Screen {
                     workingRuler.pts[1] = parse(rulerStartZBox.getValue(), (int) Math.round(workingRuler.pts[1]));
                     workingRuler.pts[n - 2] = parse(rulerEndXBox.getValue(), (int) Math.round(workingRuler.pts[n - 2]));
                     workingRuler.pts[n - 1] = parse(rulerEndZBox.getValue(), (int) Math.round(workingRuler.pts[n - 1]));
+                } else if (!applyLocation && selectedRuler.pts != null) {
+                    workingRuler.pts = selectedRuler.pts.clone();
                 }
                 workingRuler.screenshots = new ArrayList<>(working.screenshots);
                 workingRuler.shotDrawings = new HashMap<>();
@@ -4080,6 +4105,7 @@ public class MapScreen extends Screen {
             }
             working = null;
             workingRuler = null;
+            rulerDragPoint = -1;
             rulerMode = false;
             panel = Panel.NONE;
             return;
@@ -4521,6 +4547,22 @@ public class MapScreen extends Screen {
             }
             return true;
         }
+        if (panel == Panel.EDIT && rulerMode && workingRuler != null && workingRuler.pts != null
+                && tool == Tool.NONE && button == InputConstants.MOUSE_BUTTON_LEFT && mouseOverMap(mx, my)) {
+            int bestIdx = -1;
+            double bestDist = 10.0;
+            for (int i = 0; i + 1 < workingRuler.pts.length; i += 2) {
+                double d = Math.hypot(view.sx(workingRuler.pts[i]) - mx, view.sy(workingRuler.pts[i + 1]) - my);
+                if (d <= bestDist) {
+                    bestDist = d;
+                    bestIdx = i;
+                }
+            }
+            if (bestIdx >= 0) {
+                rulerDragPoint = bestIdx;
+                return true;
+            }
+        }
         if (panel == Panel.EDIT && working != null && !regionMode && !rulerMode && tool == Tool.NONE
                 && button == InputConstants.MOUSE_BUTTON_LEFT && mouseOverMap(mx, my)) {
             Marker hit = view.markerAt(List.of(working), dim, mx, my, 16);
@@ -4590,6 +4632,22 @@ public class MapScreen extends Screen {
             }
             return true;
         }
+        if (rulerDragPoint >= 0 && workingRuler != null && workingRuler.pts != null
+                && rulerDragPoint + 1 < workingRuler.pts.length) {
+            int wx = (int) Math.round(view.wx(mx));
+            int wz = (int) Math.round(view.wz(my));
+            workingRuler.pts[rulerDragPoint] = wx;
+            workingRuler.pts[rulerDragPoint + 1] = wz;
+            if (rulerDragPoint == 0) {
+                rulerStartXBox.setValue(Integer.toString(wx));
+                rulerStartZBox.setValue(Integer.toString(wz));
+            }
+            if (rulerDragPoint == workingRuler.pts.length - 2) {
+                rulerEndXBox.setValue(Integer.toString(wx));
+                rulerEndZBox.setValue(Integer.toString(wz));
+            }
+            return true;
+        }
         if (markerDrag && working != null) {
             working.x = (int) Math.floor(view.wx(mx) + markerDragOffX);
             working.z = (int) Math.floor(view.wz(my) + markerDragOffZ);
@@ -4605,6 +4663,18 @@ public class MapScreen extends Screen {
                 eraseAt(mx, my);
             } else if (current != null) {
                 updateDrawPoint(mx, my);
+            }
+            return true;
+        }
+        if (tool == Tool.RULER && pressButton == 0) {
+            if (!rulerDrawing && Math.hypot(mx - pressX, my - pressY) > 3) {
+                rulerDrawing = true;
+                if (ruler.isEmpty()) {
+                    ruler.add(snapRulerPoint(pressX, pressY));
+                    rulerSnapped = false;
+                    rulerSnapReleased = false;
+                    rulerSnapTargetKey = null;
+                }
             }
             return true;
         }
@@ -4628,6 +4698,25 @@ public class MapScreen extends Screen {
             regionDrawing = false;
             finishRegion(mx, my);
             regionSnapGrid = false;
+            return true;
+        }
+        if (rulerDrawing) {
+            rulerDrawing = false;
+            pressed = false;
+            dragging = false;
+            if (tool == Tool.RULER && mouseOverMap(mx, my)) {
+                double[] p = snapRulerPoint(mx, my);
+                if (ruler.isEmpty() || Math.hypot(p[0] - ruler.get(ruler.size() - 1)[0], p[1] - ruler.get(ruler.size() - 1)[1]) >= 0.01) {
+                    ruler.add(p);
+                }
+                rulerSnapped = false;
+                rulerSnapReleased = false;
+                rulerSnapTargetKey = null;
+            }
+            return true;
+        }
+        if (rulerDragPoint >= 0) {
+            rulerDragPoint = -1;
             return true;
         }
         if (markerDrag) {
@@ -4844,11 +4933,43 @@ public class MapScreen extends Screen {
             gridDiagGuide = false;
             current.pts[2] = MapGrid.snap(wx, drawSnapStep);
             current.pts[3] = MapGrid.snap(wz, drawSnapStep);
+        } else if (shiftHeld() && (drawTool == DrawTool.LINE || drawTool == DrawTool.ARROW)) {
+            gridDiagGuide = false;
+            double[] p = snapShiftAngle(current.pts[0], current.pts[1], wx, wz);
+            current.pts[2] = p[0];
+            current.pts[3] = p[1];
+        } else if (shiftHeld() && (drawTool == DrawTool.RECT || drawTool == DrawTool.CIRCLE)) {
+            gridDiagGuide = false;
+            double[] p = snapShiftSquare(current.pts[0], current.pts[1], wx, wz);
+            current.pts[2] = p[0];
+            current.pts[3] = p[1];
         } else {
             gridDiagGuide = false;
             current.pts[2] = wx;
             current.pts[3] = wz;
         }
+    }
+
+    private boolean shiftHeld() {
+        return hasShiftDown();
+    }
+
+    private static double[] snapShiftAngle(double ax, double az, double wx, double wz) {
+        double dx = wx - ax;
+        double dz = wz - az;
+        double len = Math.hypot(dx, dz);
+        if (len < 1e-6) {
+            return new double[]{wx, wz};
+        }
+        double angle = Math.round(Math.atan2(dz, dx) / (Math.PI / 4.0)) * (Math.PI / 4.0);
+        return new double[]{ax + Math.cos(angle) * len, az + Math.sin(angle) * len};
+    }
+
+    private static double[] snapShiftSquare(double ax, double az, double wx, double wz) {
+        double dx = wx - ax;
+        double dz = wz - az;
+        double side = Math.max(Math.abs(dx), Math.abs(dz));
+        return new double[]{ax + Math.copySign(side, dx), az + Math.copySign(side, dz)};
     }
 
     private boolean ctrlHeld() {

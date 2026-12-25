@@ -429,8 +429,8 @@ public class MapView {
                 Paper.dashedLine(g, x1, y1, x2, y2, lw, r.color, dash);
             }
             boolean bigMap = widthScale >= 1f;
-            float outer = bigMap ? (sel ? 8f : 7f) : 9f;
-            float inner = bigMap ? (sel ? 5f : 4f) : 6f;
+            float outer = bigMap ? (sel ? 8f : 7f) : 5f;
+            float inner = bigMap ? (sel ? 5f : 4f) : 3f;
             for (int i = 0; i + 1 < r.pts.length; i += 2) {
                 float px = sx(r.pts[i]);
                 float py = sy(r.pts[i + 1]);
