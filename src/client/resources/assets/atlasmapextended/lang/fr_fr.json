@@ -400,5 +400,6 @@
   "atlasmapextended.settings.labels_tip": "Afficher les noms des marqueurs\nsur la carte complète.",
   "atlasmapextended.settings.world_markers_tip": "Afficher les marqueurs directement\ndans le monde 3D.",
   "atlasmapextended.map.server_play": "Jeu sur le serveur",
-  "atlasmapextended.map.realm_play": "Jeu sur Realms"
+  "atlasmapextended.map.realm_play": "Jeu sur Realms",
+  "atlasmapextended.shots.not_found": "Fichier introuvable"
 }
