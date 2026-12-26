@@ -400,5 +400,6 @@
   "atlasmapextended.settings.labels_tip": "Pokazuj nazwy znaczników przy\nikonach na pełnej mapie.",
   "atlasmapextended.settings.world_markers_tip": "Pokazuj znaczniki bezpośrednio\nw świecie 3D.",
   "atlasmapextended.map.server_play": "Gra na serwerze",
-  "atlasmapextended.map.realm_play": "Gra w Realms"
+  "atlasmapextended.map.realm_play": "Gra w Realms",
+  "atlasmapextended.shots.not_found": "Nie znaleziono pliku"
 }

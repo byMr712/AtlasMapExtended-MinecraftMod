@@ -153,11 +153,21 @@ public class MapSession {
         if (file == null || file.isBlank()) {
             return base;
         }
-        Path resolved = base.resolve(file).toAbsolutePath().normalize();
-        if (!resolved.startsWith(base)) {
-            return base.resolve(Path.of(file).getFileName());
+        String safeName = Path.of(file).getFileName().toString();
+        Path worldResolved = base.resolve(file).toAbsolutePath().normalize();
+        if (!worldResolved.startsWith(base)) {
+            worldResolved = base.resolve(safeName);
         }
-        return resolved;
+        // Death screenshots live in screenshots/Deaths_Screenshots_For_AtlasMapExtended/.
+        String lower = safeName.toLowerCase(java.util.Locale.ROOT);
+        if (lower.contains("death_") && lower.endsWith(".png")) {
+            Path deathBase = Storage.deathScreenshotsDir().toAbsolutePath().normalize();
+            Path deathResolved = deathBase.resolve(safeName).toAbsolutePath().normalize();
+            if (deathResolved.startsWith(deathBase) && (java.nio.file.Files.isRegularFile(deathResolved) || !java.nio.file.Files.isRegularFile(worldResolved))) {
+                return deathResolved;
+            }
+        }
+        return worldResolved;
     }
 
     /** Dimensions that have anything stored, plus the vanilla ones in a stable order. */
