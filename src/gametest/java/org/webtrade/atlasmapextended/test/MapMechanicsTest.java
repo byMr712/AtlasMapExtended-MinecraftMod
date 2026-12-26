@@ -52,6 +52,7 @@ public class MapMechanicsTest implements FabricClientGameTest {
             configPersistence();
             waypointShare();
             mapArtDetection();
+            deathScreenshotsMigrationAndFallback();
         });
 
         try (TestSingleplayerContext sp = ctx.worldBuilder()
@@ -62,9 +63,138 @@ public class MapMechanicsTest implements FabricClientGameTest {
             ctx.runOnClient(mc -> liveMap());
             ctx.runOnClient(mc -> persistence());
             ctx.runOnClient(mc -> screenshots());
+            deathScreenshotInSubfolder(ctx, sp);
         }
 
         System.out.println("[AtlasMapExtended mechanics] " + checks + " checks passed");
+    }
+
+    private void deathScreenshotsMigrationAndFallback() {
+        check(Storage.isDeathScreenshotName("death_2026-12-26.png"), "isDeathScreenshotName matches lowercase");
+        check(Storage.isDeathScreenshotName("DEATH_TEST.PNG"), "isDeathScreenshotName matches uppercase");
+        check(!Storage.isDeathScreenshotName("2026-12-26_12.00.00.png"), "isDeathScreenshotName ignores normal shot");
+
+        String notFound = T.s("shots.not_found");
+        check(notFound != null && !notFound.isBlank() && !notFound.contains("shots.not_found"),
+                "shots.not_found translation present: " + notFound);
+
+        Path missing = Storage.deathScreenshotsDir().resolve("does_not_exist_12345.png");
+        ImageCache.Entry miss = ImageCache.get(missing, true);
+        check(miss.failed, "missing screenshot immediately marked failed");
+
+        Path tmp = null;
+        try {
+            tmp = Files.createTempDirectory("atlasmap_death_mig_");
+            Path shots = tmp.resolve("screenshots");
+            Path deathDir = Storage.deathScreenshotsDir(tmp);
+            Path worldDir = tmp.resolve("atlasmapextended").resolve("worlds").resolve("w1");
+            Files.createDirectories(shots);
+            Files.createDirectories(worldDir);
+
+            Path linked = shots.resolve("death_linked.png");
+            Path orphan = shots.resolve("death_orphan.png");
+            Path normal = shots.resolve("normal.png");
+            Files.write(linked, new byte[]{1, 2, 3, 4});
+            Files.write(orphan, new byte[]{5, 6, 7, 8});
+            Files.write(normal, new byte[]{9, 10, 11, 12});
+
+            Marker dm = new Marker();
+            dm.death = true;
+            dm.screenshots.add("death_linked.png");
+            Storage.writeJson(worldDir.resolve("markers.json"), List.of(dm));
+
+            ModConfig realCfg = ModConfig.get();
+            boolean origMigrated = realCfg.deathScreenshotsMigrated;
+            try {
+                realCfg.deathScreenshotsMigrated = false;
+                Storage.migrateDeathScreenshots(tmp, realCfg, null);
+                check(realCfg.deathScreenshotsMigrated, "migration flag set");
+                check(!Files.exists(linked), "linked death shot moved out of root screenshots");
+                check(Files.exists(deathDir.resolve("death_linked.png")), "linked death shot moved into Deaths subfolder");
+                check(!Files.exists(orphan), "orphaned death shot deleted");
+                check(Files.exists(normal), "normal screenshot untouched");
+
+                // Second run must be a no-op
+                Path second = shots.resolve("death_second_run.png");
+                Files.write(second, new byte[]{1});
+                Storage.migrateDeathScreenshots(tmp, realCfg, null);
+                check(Files.exists(second), "migration runs only once");
+
+                // Deletion cleanup removes file from both world shots and Deaths subfolder
+                Path worldShots = worldDir.resolve("screenshots");
+                Files.createDirectories(worldShots);
+                Files.write(worldShots.resolve("death_linked.png"), new byte[]{1, 2});
+                Storage.deleteDeathFilesNow(worldShots, deathDir, List.of("death_linked.png"));
+                check(!Files.exists(deathDir.resolve("death_linked.png")), "death shot deleted from Deaths subfolder");
+                check(!Files.exists(worldShots.resolve("death_linked.png")), "death shot deleted from world screenshots");
+            } finally {
+                realCfg.deathScreenshotsMigrated = origMigrated;
+                realCfg.save();
+            }
+        } catch (Exception e) {
+            throw new AssertionError("deathScreenshotsMigrationAndFallback failed", e);
+        } finally {
+            if (tmp != null) {
+                Storage.deleteRecursive(tmp);
+            }
+        }
+    }
+
+    private void deathScreenshotInSubfolder(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        int[] before = new int[1];
+        int[] origLimit = new int[1];
+        ctx.runOnClient(mc -> {
+            ModConfig cfg = ModConfig.get();
+            origLimit[0] = cfg.deathMarkers;
+            cfg.deathMarkers = 2;
+            MapSession s = MapManager.live();
+            check(s != null, "live session before death");
+            before[0] = (int) s.markers.stream().filter(m -> m.death).count();
+        });
+        sp.getServer().runCommand("gamemode survival @a");
+        ctx.waitTicks(5);
+        sp.getServer().runCommand("kill @a");
+
+        Marker[] created = new Marker[1];
+        for (int i = 0; i < 20; i++) {
+            ctx.waitTicks(5);
+            boolean done = ctx.computeOnClient(mc -> {
+                MapSession s = MapManager.live();
+                if (s == null) {
+                    return false;
+                }
+                List<Marker> deaths = s.markers.stream().filter(m -> m.death).toList();
+                if (deaths.size() <= before[0]) {
+                    return false;
+                }
+                Marker latest = deaths.get(deaths.size() - 1);
+                created[0] = latest;
+                return !latest.screenshots.isEmpty();
+            });
+            if (done) {
+                break;
+            }
+        }
+
+        ctx.runOnClient(mc -> {
+            ModConfig.get().deathMarkers = origLimit[0];
+            MapSession s = MapManager.live();
+            check(created[0] != null, "death marker created on kill");
+            check(!created[0].screenshots.isEmpty(), "death marker has screenshot attached");
+            String fileName = created[0].screenshots.get(0);
+            Path expectedInSub = Storage.deathScreenshotsDir().resolve(fileName);
+            Path rootCopy = mc.gameDirectory.toPath().resolve("screenshots").resolve(fileName);
+            check(Files.exists(expectedInSub), "death screenshot saved in Deaths subfolder: " + expectedInSub);
+            check(!Files.exists(rootCopy), "death screenshot not left in root screenshots folder");
+            check(s.screenshot(fileName).equals(expectedInSub.toAbsolutePath().normalize()),
+                    "MapSession.screenshot resolves death screenshot from Deaths subfolder");
+            // Cleanup deletes both the marker and its file
+            s.markers.remove(created[0]);
+            Storage.deleteDeathFilesNow(s.screenshotsDir(), Storage.deathScreenshotsDir(), List.of(fileName));
+            check(!Files.exists(expectedInSub), "death screenshot deleted when marker removed");
+            s.saveMarkers();
+        });
+        sp.getServer().runCommand("gamemode creative @a");
     }
 
     private void check(boolean condition, String message) {

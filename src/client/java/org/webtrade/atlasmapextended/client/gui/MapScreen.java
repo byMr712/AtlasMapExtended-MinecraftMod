@@ -2570,8 +2570,10 @@ public class MapScreen extends Screen {
                     annotView.drawStrokes(g, ann, sc);
                     g.disableScissor();
                 }
+            } else if (e.failed) {
+                ImageCache.drawMissing(g, font, tx + 1, ty + 1, tw - 2, th - 2);
             } else {
-                String s = e.failed ? "✖" : "…";
+                String s = "…";
                 g.text(font, s, tx + (tw - font.width(s)) / 2, ty + (th - 8) / 2, Paper.INK_SOFT, false);
             }
             g.outline(tx, ty, tw, th, hover ? Paper.GOLD : Paper.INK);
@@ -2881,7 +2883,13 @@ public class MapScreen extends Screen {
         if (Files.isDirectory(dir)) {
             try (Stream<Path> s = Files.list(dir)) {
                 pickerFiles = s.filter(p -> {
+                            if (!Files.isRegularFile(p)) {
+                                return false;
+                            }
                             String n = p.getFileName().toString().toLowerCase(Locale.ROOT);
+                            if (Storage.isDeathScreenshotName(n)) {
+                                return false;
+                            }
                             return n.endsWith(".png") || n.endsWith(".jpg") || n.endsWith(".jpeg");
                         })
                         .sorted(Comparator.comparingLong((Path p) -> p.toFile().lastModified()).reversed())
@@ -2945,6 +2953,8 @@ public class MapScreen extends Screen {
                 ImageCache.Entry e = ImageCache.get(p, true);
                 if (e.ready()) {
                     ImageCache.drawCover(g, e, tx + 1, ty + 1, tw - 2, th - 2);
+                } else if (e.failed) {
+                    ImageCache.drawMissing(g, font, tx + 1, ty + 1, tw - 2, th - 2);
                 }
                 if (chosen) {
                     g.fill(tx, ty, tx + tw, ty + th, Paper.a(Paper.GOLD_LIGHT, 0x40));
@@ -3036,8 +3046,10 @@ public class MapScreen extends Screen {
             if (annotating && drawTool == DrawTool.ERASER && Paper.inside(mx, my, ix, iy, iw, ih)) {
                 g.outline(mx - 6, my - 6, 12, 12, Paper.RED);
             }
+        } else if (show.failed) {
+            ImageCache.drawMissing(g, font, ix, iy, iw, ih);
         } else {
-            String s = show.failed ? T.s("shots.failed") : T.s("shots.loading");
+            String s = T.s("shots.loading");
             g.text(font, s, ix + (iw - font.width(s)) / 2, iy + ih / 2 - 4, Paper.INK, false);
         }
         if (viewerFiles.size() > 1) {
@@ -4308,6 +4320,7 @@ public class MapScreen extends Screen {
         }
         confirm(T.tr("confirm.delete_marker", m.name.isEmpty() ? T.s("marker.unnamed") : m.name), () -> {
             session.markers.remove(m);
+            Storage.deleteDeathMarkerScreenshots(session.screenshotsDir(), Storage.deathScreenshotsDir(), m);
             working = null;
             workingIsNew = false;
             selected = null;
@@ -4318,6 +4331,12 @@ public class MapScreen extends Screen {
     }
 
     private void deleteShot(String file) {
+        if (file != null && file.toLowerCase(Locale.ROOT).contains("death_")) {
+            Path worldShots = session.screenshotsDir();
+            Path deathDir = Storage.deathScreenshotsDir();
+            Storage.IO.execute(() -> Storage.deleteDeathFilesNow(worldShots, deathDir, List.of(file)));
+            return;
+        }
         Path p = session.screenshot(file);
         Storage.IO.execute(() -> {
             try {
