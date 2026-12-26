@@ -400,5 +400,6 @@
   "atlasmapextended.settings.labels_tip": "Markierungsnamen neben Symbolen\nauf der Weltkarte anzeigen.",
   "atlasmapextended.settings.world_markers_tip": "Markierungen direkt in der\n3D-Spielwelt anzeigen.",
   "atlasmapextended.map.server_play": "Spielen auf dem Server",
-  "atlasmapextended.map.realm_play": "Spielen auf Realms"
+  "atlasmapextended.map.realm_play": "Spielen auf Realms",
+  "atlasmapextended.shots.not_found": "Datei nicht gefunden"
 }

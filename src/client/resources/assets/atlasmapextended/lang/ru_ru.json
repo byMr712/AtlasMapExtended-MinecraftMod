@@ -400,5 +400,6 @@
   "atlasmapextended.settings.labels_tip": "Показывать названия меток рядом\nс иконками на полной карте.",
   "atlasmapextended.settings.world_markers_tip": "Показывать метки прямо в 3D-мире\nкак ориентиры сквозь блоки.",
   "atlasmapextended.map.server_play": "Игра на сервере",
-  "atlasmapextended.map.realm_play": "Игра в Realms"
+  "atlasmapextended.map.realm_play": "Игра в Realms",
+  "atlasmapextended.shots.not_found": "Файл не найден"
 }
