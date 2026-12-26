@@ -400,5 +400,6 @@
   "atlasmapextended.settings.labels_tip": "ワールドマップでアイコンの横に\nマーカー名を表示します。",
   "atlasmapextended.settings.world_markers_tip": "3Dワールド内に直接マーカーを表示。",
   "atlasmapextended.map.server_play": "サーバーでプレイ中",
-  "atlasmapextended.map.realm_play": "Realms でプレイ中"
+  "atlasmapextended.map.realm_play": "Realms でプレイ中",
+  "atlasmapextended.shots.not_found": "ファイルが見つかりません"
 }
