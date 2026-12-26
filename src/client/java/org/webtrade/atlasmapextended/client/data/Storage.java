@@ -45,8 +45,136 @@ public final class Storage {
     private Storage() {
     }
 
+    public static final String DEATH_SCREENSHOTS_FOLDER = "Deaths_Screenshots_For_AtlasMapExtended";
+
     public static Path root() {
         return Minecraft.getInstance().gameDirectory.toPath().resolve("atlasmapextended");
+    }
+
+    public static Path deathScreenshotsDir(Path gameDir) {
+        return gameDir.resolve("screenshots").resolve(DEATH_SCREENSHOTS_FOLDER);
+    }
+
+    public static Path deathScreenshotsDir() {
+        return deathScreenshotsDir(Minecraft.getInstance().gameDirectory.toPath());
+    }
+
+    public static boolean isDeathScreenshotName(String name) {
+        if (name == null) {
+            return false;
+        }
+        String lower = name.toLowerCase(java.util.Locale.ROOT);
+        return lower.startsWith("death_") && lower.endsWith(".png");
+    }
+
+    /** Deletes attached screenshot files (world copy + Deaths subfolder copy) for a removed death marker. */
+    public static void deleteDeathMarkerScreenshots(Path worldShotsDir, Path deathDir, Marker m) {
+        if (m == null || !m.death || m.screenshots == null || m.screenshots.isEmpty()) {
+            return;
+        }
+        List<String> files = new ArrayList<>(m.screenshots);
+        IO.execute(() -> deleteDeathFilesNow(worldShotsDir, deathDir, files));
+    }
+
+    public static void deleteDeathFilesNow(Path worldShotsDir, Path deathDir, List<String> files) {
+        for (String f : files) {
+            if (f == null || f.isEmpty()) {
+                continue;
+            }
+            if (worldShotsDir != null) {
+                try {
+                    Files.deleteIfExists(worldShotsDir.resolve(f));
+                } catch (IOException e) {
+                    LOG.warn("Failed to delete death marker shot {}", f, e);
+                }
+            }
+            if (deathDir != null) {
+                try {
+                    Files.deleteIfExists(deathDir.resolve(f));
+                    int idx = f.indexOf("death_");
+                    if (idx > 0) {
+                        Files.deleteIfExists(deathDir.resolve(f.substring(idx)));
+                    }
+                } catch (IOException e) {
+                    LOG.warn("Failed to delete death screenshot {}", f, e);
+                }
+            }
+        }
+    }
+
+    /**
+     * One-time migration on 1.1.8+: moves referenced death_*.png files from screenshots/
+     * into screenshots/Deaths_Screenshots_For_AtlasMapExtended/ and deletes unreferenced ones.
+     */
+    public static synchronized void migrateDeathScreenshots(Path gameDir, ModConfig cfg, List<Marker> liveMarkers) {
+        if (cfg.deathScreenshotsMigrated) {
+            return;
+        }
+        Path shotsDir = gameDir.resolve("screenshots");
+        Path deathDir = deathScreenshotsDir(gameDir);
+        try {
+            List<Path> legacy = new ArrayList<>();
+            if (Files.isDirectory(shotsDir)) {
+                try (Stream<Path> s = Files.list(shotsDir)) {
+                    s.filter(Files::isRegularFile)
+                            .filter(p -> isDeathScreenshotName(p.getFileName().toString()))
+                            .forEach(legacy::add);
+                }
+            }
+            if (!legacy.isEmpty()) {
+                java.util.Set<String> referenced = new java.util.HashSet<>();
+                java.util.function.Consumer<List<Marker>> collect = list -> {
+                    if (list == null) {
+                        return;
+                    }
+                    for (Marker m : list) {
+                        if (m == null || !m.death || m.screenshots == null) {
+                            continue;
+                        }
+                        for (String f : m.screenshots) {
+                            if (f == null || f.isEmpty()) {
+                                continue;
+                            }
+                            referenced.add(f.toLowerCase(java.util.Locale.ROOT));
+                            int idx = f.indexOf("death_");
+                            if (idx >= 0) {
+                                referenced.add(f.substring(idx).toLowerCase(java.util.Locale.ROOT));
+                            }
+                        }
+                    }
+                };
+                collect.accept(liveMarkers);
+                Path worldsDir = gameDir.resolve("atlasmapextended").resolve("worlds");
+                if (Files.isDirectory(worldsDir)) {
+                    Type listType = new TypeToken<List<Marker>>() {}.getType();
+                    try (Stream<Path> ws = Files.list(worldsDir)) {
+                        ws.filter(Files::isDirectory).forEach(wd -> {
+                            Path mf = wd.resolve("markers.json");
+                            if (Files.isRegularFile(mf)) {
+                                List<Marker> loaded = readJson(mf, listType, List.of());
+                                collect.accept(loaded);
+                            }
+                        });
+                    }
+                }
+                for (Path p : legacy) {
+                    String name = p.getFileName().toString();
+                    if (referenced.contains(name.toLowerCase(java.util.Locale.ROOT))) {
+                        Files.createDirectories(deathDir);
+                        Files.move(p, deathDir.resolve(name), StandardCopyOption.REPLACE_EXISTING);
+                        LOG.info("Migrated death screenshot {} to {}", name, deathDir);
+                    } else {
+                        Files.deleteIfExists(p);
+                        LOG.info("Deleted orphaned death screenshot {}", name);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            LOG.warn("Death screenshots migration failed", e);
+        } finally {
+            cfg.deathScreenshotsMigrated = true;
+            cfg.save();
+        }
     }
 
     private static volatile boolean migrated = false;
