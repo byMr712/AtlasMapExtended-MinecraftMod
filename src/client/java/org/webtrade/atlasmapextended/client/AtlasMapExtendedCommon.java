@@ -75,6 +75,8 @@ public final class AtlasMapExtendedCommon {
             ModConfig cfg = ModConfig.get();
             FramedMapDebug.log("debug build active={} config framedMaps3D={} startY={} theme={}",
                     FramedMapDebug.ENABLED, cfg.framedMaps3D, cfg.framedMapsStartY, cfg.theme);
+            MapSession live = MapManager.live();
+            Storage.migrateDeathScreenshots(mc.gameDirectory.toPath(), cfg, live != null ? live.markers : null);
         }
         MapManager.tick(mc);
         FramedMapCache.tick(mc.level);
@@ -216,6 +218,7 @@ public final class AtlasMapExtendedCommon {
                     break;
                 }
                 session.markers.remove(oldest);
+                Storage.deleteDeathMarkerScreenshots(session.screenshotsDir(), Storage.deathScreenshotsDir(), oldest);
                 count--;
             }
         }
@@ -274,7 +277,7 @@ public final class AtlasMapExtendedCommon {
         pendingShotSession = null;
         pendingShotExisting = Set.of();
         pendingShotSize = -1L;
-        ImageCache.importDeathImage(shot, session.screenshotsDir()).thenAcceptAsync(name -> {
+        ImageCache.importDeathImage(shot, Storage.deathScreenshotsDir(mc.gameDirectory.toPath())).thenAcceptAsync(name -> {
             if (name != null && MapManager.live() == session) {
                 marker.screenshots.add(name);
                 session.saveMarkers();

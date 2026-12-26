@@ -400,5 +400,6 @@
   "atlasmapextended.settings.labels_tip": "Mostrar nombres de marcadores junto\na sus iconos en el mapa completo.",
   "atlasmapextended.settings.world_markers_tip": "Mostrar marcadores directamente\nen el mundo 3D.",
   "atlasmapextended.map.server_play": "Jugando en el servidor",
-  "atlasmapextended.map.realm_play": "Jugando en Realms"
+  "atlasmapextended.map.realm_play": "Jugando en Realms",
+  "atlasmapextended.shots.not_found": "Archivo no encontrado"
 }

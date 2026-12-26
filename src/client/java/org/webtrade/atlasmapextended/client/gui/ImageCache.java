@@ -66,6 +66,10 @@ public final class ImageCache {
         }
         Entry entry = new Entry();
         ENTRIES.put(key, entry);
+        if (!Files.isRegularFile(file)) {
+            entry.failed = true;
+            return entry;
+        }
         Minecraft mc = Minecraft.getInstance();
         CompletableFuture.supplyAsync(() -> {
             try (InputStream in = Files.newInputStream(file)) {
@@ -131,6 +135,23 @@ public final class ImageCache {
         g.blit(RenderPipelines.GUI_TEXTURED, e.id, dx, dy, 0, 0, dw, dh, e.width, e.height, e.width, e.height);
     }
 
+    /** Draws a themed fallback placeholder with localized "File not found" text. */
+    public static void drawMissing(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, int x, int y, int w, int h) {
+        g.fill(x, y, x + w, y + h, Paper.CREAM);
+        g.outline(x, y, w, h, Paper.INK_SOFT);
+        String msg = T.s("shots.not_found");
+        java.util.List<net.minecraft.util.FormattedCharSequence> lines =
+                font.split(net.minecraft.network.chat.Component.literal(msg), Math.max(16, w - 6));
+        int lineH = 9;
+        int totalH = lines.size() * lineH;
+        int ty = y + (h - totalH) / 2;
+        for (net.minecraft.util.FormattedCharSequence line : lines) {
+            int lw = font.width(line);
+            g.text(font, line, x + (w - lw) / 2, ty, Paper.INK_SOFT, false);
+            ty += lineH;
+        }
+    }
+
     /** Draws the image covering the box (cropping the overflow). */
     public static void drawCover(GuiGraphicsExtractor g, Entry e, int x, int y, int w, int h) {
         if (e == null || !e.ready()) {
@@ -174,41 +195,25 @@ public final class ImageCache {
             }
         }, Storage.IO);
     }
-    /** Imports a death screenshot, giving both the source and the stored copy a death_ name. */
-    public static CompletableFuture<String> importDeathImage(Path source, Path targetDir) {
+    /** Moves a captured death screenshot into the dedicated Deaths subfolder with a death_ name. */
+    public static CompletableFuture<String> importDeathImage(Path source, Path deathDir) {
         return CompletableFuture.supplyAsync(() -> {
-            Path named = source;
-            try {
-                String name = source.getFileName().toString();
-                if (!name.startsWith("death_")) {
-                    Path target = source.resolveSibling("death_" + name);
-                    Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
-                    named = target;
-                }
-            } catch (Exception ex) {
-                // fall back to the original file; the stored copy still gets the prefix
-            }
-            String baseName = named.getFileName().toString();
+            String baseName = source.getFileName().toString();
             if (!baseName.startsWith("death_")) {
                 baseName = "death_" + baseName;
             }
-            try (InputStream in = Files.newInputStream(named)) {
-                NativeImage img = NativeImage.read(in);
-                try {
-                    Files.createDirectories(targetDir);
-                    String fileName = baseName;
-                    Path target = targetDir.resolve(fileName);
-                    if (Files.exists(target)) {
-                        fileName = java.util.UUID.randomUUID() + "_" + baseName;
-                        target = targetDir.resolve(fileName);
-                    }
-                    img.writeToFile(target);
-                    return fileName;
-                } finally {
-                    img.close();
+            try {
+                Files.createDirectories(deathDir);
+                String fileName = baseName;
+                Path target = deathDir.resolve(fileName);
+                if (Files.exists(target)) {
+                    fileName = java.util.UUID.randomUUID() + "_" + baseName;
+                    target = deathDir.resolve(fileName);
                 }
+                Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
+                return fileName;
             } catch (Exception ex) {
-                Storage.LOG.warn("Failed to import death image {}", named, ex);
+                Storage.LOG.warn("Failed to import death image {}", source, ex);
                 return null;
             }
         }, Storage.IO);
