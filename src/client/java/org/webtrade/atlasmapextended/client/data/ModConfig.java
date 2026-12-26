@@ -36,6 +36,8 @@ public class ModConfig {
     public boolean worldMarkers = true;
     /** One-time migration so configs from older versions also show world markers. */
     public boolean worldMarkersMigrated = false;
+    /** One-time migration moving death_*.png into screenshots/Deaths_Screenshots_For_AtlasMapExtended. */
+    public boolean deathScreenshotsMigrated = false;
     public int markerSort = 0;
     public int regionSort = 0;
     public int rulerSort = 0;

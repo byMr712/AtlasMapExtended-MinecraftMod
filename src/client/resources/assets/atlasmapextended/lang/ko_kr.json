@@ -400,5 +400,6 @@
   "atlasmapextended.settings.labels_tip": "세계 지도 아이콘 옆에 마커 이름을 표시합니다.",
   "atlasmapextended.settings.world_markers_tip": "3D 게임 월드에 마커를 직접 표시합니다.",
   "atlasmapextended.map.server_play": "서버에서 플레이 중",
-  "atlasmapextended.map.realm_play": "Realms에서 플레이 중"
+  "atlasmapextended.map.realm_play": "Realms에서 플레이 중",
+  "atlasmapextended.shots.not_found": "파일을 찾을 수 없습니다"
 }
