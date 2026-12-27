@@ -243,6 +243,11 @@ public final class WorldMarkerHud {
         }
     }
 
+    /** Drops cached world-marker icon entries after a resource pack reload clears Paper's textures. */
+    public static void clearCache() {
+        ICONS.clear();
+    }
+
     private static void releaseAll() {
         if (ICONS.isEmpty()) {
             return;
