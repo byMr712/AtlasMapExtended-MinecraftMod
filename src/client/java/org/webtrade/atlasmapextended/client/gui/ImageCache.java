@@ -136,7 +136,7 @@ public final class ImageCache {
     /** Draws a themed fallback placeholder with localized "File not found" text. */
     public static void drawMissing(GuiGraphics g, net.minecraft.client.gui.Font font, int x, int y, int w, int h) {
         g.fill(x, y, x + w, y + h, Paper.CREAM);
-        g.outline(x, y, w, h, Paper.INK_SOFT);
+        Paper.outline(g, x, y, w, h, Paper.INK_SOFT);
         String msg = T.s("shots.not_found");
         java.util.List<net.minecraft.util.FormattedCharSequence> lines =
                 font.split(net.minecraft.network.chat.Component.literal(msg), Math.max(16, w - 6));
