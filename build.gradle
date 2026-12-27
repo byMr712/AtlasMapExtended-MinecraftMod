@@ -28,10 +28,50 @@ loom {
     }
 }
 
-// Fabric API's client gametest module is not published for 1.21, so this branch has no
-// automated client screenshot suite. Build both release JARs with ./gradlew build.
+// Fabric API's client gametest module is not published for 1.21-1.21.4.
+// When FabricGametestsExtended is present in mavenLocal(), wire runClientGameTest against it
+// using the standard fabric-client-gametest-api-v1 entrypoint. Normal ./gradlew build works
+// without it and never bundles the test runner or test sources into release JARs.
+def fgeVersion = "1.0.0+mc${project.minecraft_version}"
+def fgeLocalJar = new File(System.getProperty('user.home'),
+        ".m2/repository/org/webtrade/FabricGametestsExtended/${fgeVersion}/FabricGametestsExtended-${fgeVersion}.jar")
+def devLoaderVersion = project.loader_version.startsWith('0.15.') ? '0.16.9' : project.loader_version
+
+if (fgeLocalJar.isFile()) {
+    sourceSets {
+        gametest {
+            java { srcDirs = ['src/gametest/java'] }
+            resources { srcDirs = ['src/gametest/resources'] }
+            compileClasspath += sourceSets.main.output + sourceSets.client.output + sourceSets.client.compileClasspath
+            runtimeClasspath += sourceSets.main.output + sourceSets.client.output + sourceSets.client.runtimeClasspath
+        }
+    }
+
+    loom {
+        mods {
+            "atlasmapextended-test" {
+                sourceSet sourceSets.gametest
+            }
+        }
+        runs {
+            clientGameTest {
+                client()
+                name = "Client GameTest (${project.minecraft_version})"
+                source sourceSets.gametest
+                vmArg "-Dfabric.client.gametest=true"
+                vmArg "-Djava.awt.headless=true"
+                def filter = System.getProperty('fabric.gametest.filter')
+                if (filter) vmArg "-Dfabric.gametest.filter=${filter}"
+                runDir = "run"
+            }
+        }
+    }
+}
 
 repositories {
+    if (fgeLocalJar.isFile()) {
+        mavenLocal()
+    }
     mavenCentral()
 }
 
@@ -40,7 +80,10 @@ dependencies {
     if (!project.minecraft_version.startsWith('26')) {
         mappings loom.officialMojangMappings()
     }
-    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc:fabric-loader:${devLoaderVersion}"
+    if (fgeLocalJar.isFile()) {
+        modImplementation "org.webtrade:FabricGametestsExtended:${fgeVersion}"
+    }
 }
 
 processResources {
