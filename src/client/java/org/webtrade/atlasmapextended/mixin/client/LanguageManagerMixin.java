@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.webtrade.atlasmapextended.client.ModLanguage;
 import org.webtrade.atlasmapextended.client.framed3d.IconVoxelShapes;
 import org.webtrade.atlasmapextended.client.gui.Paper;
+import org.webtrade.atlasmapextended.client.gui.WorldMarkerHud;
 import org.webtrade.atlasmapextended.client.gui.T;
 import org.webtrade.atlasmapextended.client.map.HeldMapTextures;
 
@@ -23,6 +24,7 @@ public class LanguageManagerMixin {
     @Inject(method = "onResourceManagerReload", at = @At("TAIL"))
     private void atlasmapextended$addTranslations(ResourceManager manager, CallbackInfo ci) {
         Paper.clearCache();
+        WorldMarkerHud.clearCache();
         IconVoxelShapes.clear();
         HeldMapTextures.clear();
         Language current = Language.getInstance();
